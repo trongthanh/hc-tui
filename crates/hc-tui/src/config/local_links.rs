@@ -58,6 +58,10 @@ pub struct LocalLinksConfig {
     pub image: String,
     /// File extensions (case-insensitive, no dot) opened with `image`.
     pub image_extensions: Vec<String>,
+    /// When `text` is `nvim` and a link panel is already open in the tab,
+    /// open the next file as a buffer in it instead of a new split.
+    /// Default: true.
+    pub reuse_editor: bool,
 }
 
 impl Default for LocalLinksConfig {
@@ -72,6 +76,7 @@ impl Default for LocalLinksConfig {
             image_extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"]
                 .map(String::from)
                 .to_vec(),
+            reuse_editor: true,
         }
     }
 }

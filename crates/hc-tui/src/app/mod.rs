@@ -40,6 +40,7 @@ mod key_routing;
 mod layout_actions;
 pub(crate) mod layout_mouse;
 mod link_open;
+mod link_reuse;
 mod mouse;
 mod multipane;
 mod navigation;

@@ -101,6 +101,11 @@ local path opens it in a new split beside the clicked pane:
 - an **image** (by extension) opens an image viewer,
 - anything else opens in the **editor** (`nvim` by default; a `#L12` fragment jumps to line 12).
 
+With `nvim` as the editor, a file link clicked while a link panel is already open in the tab opens as a
+new buffer in that panel's nvim, which takes focus, instead of another split. The panel's nvim listens on
+`/tmp/hc-tui-nvim-<uid>/<terminal>.sock`; folders, images, missing files, and a panel running a shell or
+viewer still get a new split. Set `reuse_editor = false` to always split.
+
 The link is a `file://` URL (any host) or a scheme-less path; `https:` and other schemes are left alone.
 Relative paths resolve in the clicked terminal's folder. The panel runs on the clicked terminal's
 machine as `/bin/sh`, which decides folder, image or file there, and it is one-shot: when the shell,
@@ -116,6 +121,7 @@ directory = ""         # shell text run in the folder; empty: $SHELL
 text = "nvim"          # the file path is appended
 image = ""             # the image path is appended; empty: chafa, timg, viu or kitten icat
 image_extensions = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"]
+reuse_editor = true    # with nvim: open later files as buffers in the open panel
 ```
 
 On macOS a terminal may turn `Ctrl`+click into a secondary click; a `Ctrl`+right-press on a link opens

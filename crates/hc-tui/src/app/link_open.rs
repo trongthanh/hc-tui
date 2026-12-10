@@ -145,19 +145,17 @@ pub(super) fn panel_script(config: &LocalLinksConfig) -> String {
     } else {
         ""
     };
-    let patterns = config
-        .image_extensions
-        .iter()
-        .map(|ext| {
-            ext.trim_start_matches('.')
-                .chars()
-                .filter(char::is_ascii_alphanumeric)
-                .collect::<String>()
-                .to_ascii_lowercase()
-        })
-        .filter(|ext| !ext.is_empty())
-        .map(|ext| format!("*.{ext}"))
-        .collect::<Vec<_>>();
+    // A reusable nvim listens on the panel's socket, so later clicks can
+    // open their files in it (see `link_reuse`).
+    let (listen_setup, listen_arg) = if super::link_reuse::reuses_nvim(config) {
+        (
+            super::link_reuse::LISTEN_SETUP,
+            r#"${hc_sock:+--listen "$hc_sock"} "#,
+        )
+    } else {
+        ("", "")
+    };
+    let patterns = image_patterns(config);
     let image_case = if patterns.is_empty() {
         String::new()
     } else {
@@ -179,9 +177,27 @@ if [ -d "$p" ]; then
   cd "$p" || exit 1
   {directory}
 fi
-{image_case}exec {text} {line_arg}"$p"
+{image_case}{listen_setup}exec {text} {listen_arg}{line_arg}"$p"
 "#
     )
+}
+
+/// `*.png`-style `case` patterns for the configured image extensions,
+/// reduced to `[a-z0-9]` so no extension can inject shell text.
+pub(super) fn image_patterns(config: &LocalLinksConfig) -> Vec<String> {
+    config
+        .image_extensions
+        .iter()
+        .map(|ext| {
+            ext.trim_start_matches('.')
+                .chars()
+                .filter(char::is_ascii_alphanumeric)
+                .collect::<String>()
+                .to_ascii_lowercase()
+        })
+        .filter(|ext| !ext.is_empty())
+        .map(|ext| format!("*.{ext}"))
+        .collect()
 }
 
 fn is_vi_family(command: &str) -> bool {
@@ -208,9 +224,12 @@ impl App {
         let Some((pane_id, link)) = self.local_link_at(mouse) else {
             return false;
         };
-        self.focus_pane(pane_id);
+        self.focus_pane(pane_id.clone());
         match self.link_panel_creation(&link) {
-            Ok(creation) => self.submit_action(Action::Create(Box::new(creation))),
+            Ok(creation) => match self.link_reuse_action(&pane_id, &link, creation) {
+                Ok(reuse) => self.submit_action(reuse),
+                Err(creation) => self.submit_action(Action::Create(creation)),
+            },
             Err(error) => self.show_notice("Link unavailable", &error),
         }
         true
@@ -312,4 +331,4 @@ impl App {
 
 #[cfg(test)]
 #[path = "link_open_tests.rs"]
-mod tests;
+pub(super) mod tests;

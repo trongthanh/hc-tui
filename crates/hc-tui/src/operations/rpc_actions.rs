@@ -156,6 +156,22 @@ pub(super) async fn run_action(client: &Client, action: Action) -> Result<Outcom
                 .map_err(|e| e.to_string())?;
             Ok(Outcome::Done)
         }
+        Action::ReuseLinkPanel {
+            line,
+            machine,
+            panel,
+            fallback,
+        } => {
+            let result = client
+                .call("machine.exec", Some(json!({"line": line, "on": machine})))
+                .await;
+            Ok(match result {
+                Ok(reply) if reply.get("code").and_then(|c| c.as_i64()) == Some(0) => {
+                    Outcome::LinkReused(panel)
+                }
+                _ => Outcome::LinkFallback(fallback),
+            })
+        }
         Action::RunPopup { params } => {
             // `terminal.run` outcome is never replayed: like Create, a
             // transport failure leaves an unknown number of children.

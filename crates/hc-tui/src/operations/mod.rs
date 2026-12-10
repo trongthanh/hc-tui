@@ -142,6 +142,15 @@ pub enum Action {
         line: String,
         machine: Option<String>,
     },
+    /// `[ui.local_links]`: open a file in an open nvim link panel with a
+    /// `machine.exec`; a non-zero exit (or a failed call) hands back
+    /// `fallback`, the split the click would have opened otherwise.
+    ReuseLinkPanel {
+        line: String,
+        machine: Option<String>,
+        panel: String,
+        fallback: Box<Creation>,
+    },
     /// `terminal.run` for the floating popup — the terminal is labeled
     /// `hc-tui.popup` so the projection keeps it out of the sidebar.
     RunPopup {
@@ -200,6 +209,10 @@ pub enum Outcome {
     MachineConnected {
         core: String,
     },
+    /// A link opened in the open nvim panel at this address.
+    LinkReused(String),
+    /// The panel could not take the link: open this split instead.
+    LinkFallback(Box<Creation>),
 }
 
 #[cfg(test)]

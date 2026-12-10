@@ -109,6 +109,7 @@ pub(super) async fn run(
         }
         Action::Machine(_) => &[machine_method],
         Action::SendLine { .. } => &["terminal.get", "terminal.send"],
+        Action::ReuseLinkPanel { .. } => &["machine.exec"],
         Action::Interrupt { .. } => &["terminal.get", "terminal.interrupt"],
         Action::Keep { .. } => &["terminal.get", "terminal.keep"],
         Action::Park { .. } => &["terminal.get", "terminal.label", "terminal.keep"],

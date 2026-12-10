@@ -7,7 +7,7 @@ use hc_proto::watch::{WatchParams, Watcher};
 use ratatui::{Terminal, backend::TestBackend};
 use std::sync::Arc;
 
-fn link(path: &str, line: Option<u32>) -> Option<LocalLink> {
+pub(in crate::app) fn link(path: &str, line: Option<u32>) -> Option<LocalLink> {
     Some(LocalLink {
         path: path.into(),
         line,
@@ -137,8 +137,15 @@ fn image_extensions_cannot_inject_shell_text() {
 
 #[test]
 fn a_vi_family_editor_gets_the_fragment_line() {
-    let vi = panel_script(&LocalLinksConfig::default());
-    assert!(vi.contains(r#"exec nvim ${HC_LINK_LINE:+"+$HC_LINK_LINE"} "$p""#));
+    let nvim = panel_script(&LocalLinksConfig::default());
+    assert!(nvim.contains(
+        r#"exec nvim ${hc_sock:+--listen "$hc_sock"} ${HC_LINK_LINE:+"+$HC_LINK_LINE"} "$p""#
+    ));
+    let vim = panel_script(&LocalLinksConfig {
+        text: "vim".into(),
+        ..LocalLinksConfig::default()
+    });
+    assert!(vim.contains(r#"exec vim ${HC_LINK_LINE:+"+$HC_LINK_LINE"} "$p""#));
     let other = panel_script(&LocalLinksConfig {
         text: "hx".into(),
         ..LocalLinksConfig::default()
@@ -146,7 +153,7 @@ fn a_vi_family_editor_gets_the_fragment_line() {
     assert!(other.contains(r#"exec hx "$p""#));
 }
 
-fn gesture_app(enabled: bool) -> App {
+pub(in crate::app) fn gesture_app(enabled: bool) -> App {
     let watcher = Watcher::with_openers(
         Arc::new(|| Box::pin(std::future::pending())),
         Arc::new(|_| Box::pin(std::future::pending())),

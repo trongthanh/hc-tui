@@ -65,6 +65,14 @@ impl App {
             }
             Some(Ok(Outcome::Put { terminal, path })) => self.on_image_put(&terminal, &path),
             Some(Ok(Outcome::Done)) => {}
+            Some(Ok(Outcome::LinkReused(panel))) => {
+                if self.view.inventory.get(&panel).is_some() {
+                    self.focus_pane(panel);
+                }
+            }
+            Some(Ok(Outcome::LinkFallback(creation))) => {
+                self.submit_action(Action::Create(creation));
+            }
             Some(Ok(Outcome::MachineConnected { core }))
                 if self.view.core.as_ref().is_some_and(|c| c.id == core) =>
             {

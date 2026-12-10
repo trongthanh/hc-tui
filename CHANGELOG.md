@@ -8,7 +8,7 @@ All notable changes to hc-tui are documented here. The format follows
 
 ### Added
 
-- Opt-in `[ui.local_links]` (hc-tui only): `Ctrl`+click an OSC 8 link to a local path to open it in a one-shot side split — a shell for a folder, an image viewer for an image, `nvim` for any other file — on the clicked terminal's machine and in its folder. `hc-vt` gains `Vt::hyperlink_uri`.
+- Opt-in `[ui.local_links]` (hc-tui only): `Ctrl`+click an OSC 8 link to a local path to open it in a one-shot side split — a shell for a folder, an image viewer for an image, `nvim` for any other file — on the clicked terminal's machine and in its folder. `hc-vt` gains `Vt::hyperlink_uri`. With `nvim`, a file clicked while a link panel is open in the tab opens as a new buffer in that panel (`reuse_editor`, on by default).
 
 ### Fixed
 
