@@ -36,7 +36,7 @@ pub struct ScreenTextCell {
     pub graphemes: Vec<u32>,
 }
 
-fn screen_point(x: u16, y: u32) -> ffi::Point {
+pub(crate) fn screen_point(x: u16, y: u32) -> ffi::Point {
     ffi::Point {
         tag: ffi::POINT_TAG_SCREEN,
         value: ffi::PointValue {
@@ -45,7 +45,7 @@ fn screen_point(x: u16, y: u32) -> ffi::Point {
     }
 }
 
-fn ok(rc: i32) -> Result<(), Error> {
+pub(crate) fn ok(rc: i32) -> Result<(), Error> {
     if rc == ffi::SUCCESS {
         Ok(())
     } else {
@@ -102,7 +102,7 @@ impl Vt {
         Ok(rows)
     }
 
-    fn grid_ref(&self, point: ffi::Point) -> Result<ffi::GridRef, Error> {
+    pub(crate) fn grid_ref(&self, point: ffi::Point) -> Result<ffi::GridRef, Error> {
         let mut grid_ref = ffi::GridRef {
             size: mem::size_of::<ffi::GridRef>(),
             ..Default::default()

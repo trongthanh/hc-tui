@@ -425,6 +425,12 @@ unsafe extern "C" {
         buf_len: usize,
         out_len: *mut usize,
     ) -> i32;
+    pub fn ghostty_grid_ref_hyperlink_uri(
+        ref_: *const GridRef,
+        buf: *mut u8,
+        buf_len: usize,
+        out_len: *mut usize,
+    ) -> i32;
     pub fn ghostty_row_get(row: Row, data: i32, out: *mut c_void) -> i32;
     pub fn ghostty_formatter_terminal_new(
         alloc: *const c_void,

@@ -25,6 +25,7 @@ mod cursor;
 mod data;
 mod ffi;
 mod hooks;
+mod hyperlink;
 mod key;
 mod mouse;
 mod render;
