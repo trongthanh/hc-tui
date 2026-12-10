@@ -171,3 +171,68 @@ fn older_fallback_cannot_resurrect_a_newer_closed_incarnation() {
     };
     assert!(mutation.apply(&mut document).is_err());
 }
+
+#[test]
+fn a_split_drag_prunes_a_removed_terminal_left_in_the_stored_tree() {
+    // Stored `(t1 | t2) | t3` where t3 exited and was removed: clients draw
+    // `t1 | t2`, so the drag expects that tree and must still apply.
+    let drawn = Tree::split(Tree::pane("t1"), Tree::pane("t2"), false, 0.5);
+    let mut mutation = edit(Change::Ratio {
+        expected: drawn.clone(),
+        path: vec![],
+        ratio: 0.7,
+    });
+    mutation.fallback = drawn;
+    mutation.incarnations = BTreeMap::from([("t1".into(), 1), ("t2".into(), 2)]);
+    let mut document = Document::default();
+    document.tabs.insert(
+        mutation.tab.clone(),
+        TabLayout {
+            root: Some(Tree::split(
+                Tree::split(Tree::pane("t1"), Tree::pane("t2"), false, 0.5),
+                Tree::pane("t3"),
+                false,
+                0.5,
+            )),
+            ..Default::default()
+        },
+    );
+    mutation.apply(&mut document).unwrap();
+    let root = document.tabs[&mutation.tab].root.clone().unwrap();
+    assert_eq!(root.terminals(), ["t1", "t2"]);
+    let Tree::Split { ratio, .. } = root else {
+        panic!("{root:?}")
+    };
+    assert!((ratio - 0.7).abs() < 1e-6);
+}
+
+#[test]
+fn a_split_drag_keeps_a_live_terminal_another_client_added() {
+    let drawn = Tree::split(Tree::pane("t1"), Tree::pane("t2"), false, 0.5);
+    let mut mutation = edit(Change::Ratio {
+        expected: drawn.clone(),
+        path: vec![],
+        ratio: 0.7,
+    });
+    mutation.fallback = drawn;
+    mutation.incarnations = BTreeMap::from([("t1".into(), 1), ("t2".into(), 2), ("t3".into(), 3)]);
+    let mut document = Document::default();
+    document.tabs.insert(
+        mutation.tab.clone(),
+        TabLayout {
+            root: Some(Tree::split(
+                Tree::split(Tree::pane("t1"), Tree::pane("t2"), false, 0.5),
+                Tree::pane("t3"),
+                false,
+                0.5,
+            )),
+            ..Default::default()
+        },
+    );
+    assert!(
+        mutation
+            .apply(&mut document)
+            .unwrap_err()
+            .contains("topology")
+    );
+}

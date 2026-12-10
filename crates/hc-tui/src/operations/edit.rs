@@ -112,6 +112,10 @@ impl Edit {
             document,
             document.tabs.get(&self.tab).and_then(|t| t.root.as_ref()),
         )?;
+        let root = match &self.change {
+            Change::Ratio { expected, .. } => super::rebase::prune_gone(root, expected, self),
+            _ => root,
+        };
         let tab = document.tabs.entry(self.tab.clone()).or_default();
         let (mut layout, mut ids) = root.layout(tab.focused.as_deref());
         let find = |terminal: &str| {
