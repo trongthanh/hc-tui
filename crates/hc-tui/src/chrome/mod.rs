@@ -164,6 +164,8 @@ pub struct ClientShellConfig {
     pub pane_outer_borders: bool,
     pub pane_scrollbars: bool,
     pub show_agent_labels_on_pane_borders: bool,
+    /// `[ui.local_links]` (hc-tui only) — the link-open gesture.
+    pub local_links: crate::config::LocalLinksConfig,
     pub startup_config_diagnostic: Option<String>,
     pub local_config_path: PathBuf,
     /// `keys.remote_image_paste` resolved once — `None` disables the
@@ -272,6 +274,7 @@ impl ClientShellConfig {
             pane_outer_borders: ui.pane_outer_borders,
             pane_scrollbars: ui.pane_scrollbars,
             show_agent_labels_on_pane_borders: ui.show_agent_labels_on_pane_borders,
+            local_links: ui.local_links.clone(),
             startup_config_diagnostic: diagnostic,
             local_config_path,
             remote_image_paste_key: config.remote_image_paste_key().ok().flatten(),

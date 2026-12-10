@@ -105,6 +105,9 @@ pub struct UiConfig {
     pub sidebar: SidebarConfig,
     /// Accent color for highlights, borders, and navigation UI.
     pub accent: String,
+    /// hc-tui only: modifier-click a local path link to open it in a side
+    /// split. Off by default.
+    pub local_links: LocalLinksConfig,
 }
 
 impl Default for UiConfig {
@@ -151,6 +154,7 @@ impl Default for UiConfig {
             popup_shadow: true,
             sidebar: SidebarConfig::default(),
             accent: "cyan".into(),
+            local_links: LocalLinksConfig::default(),
         }
     }
 }

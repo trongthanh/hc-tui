@@ -394,3 +394,22 @@ fn space_identity_marks_defaults_gates_on_compact_and_rejects_unknown() {
     );
     assert!(!bogus_live.diagnostics.is_empty());
 }
+
+#[test]
+fn local_links_section_loads_without_diagnostics_and_rejects_bad_modifiers() {
+    use crate::config::{LinkModifier, LinkSplit};
+    let loaded = load_text(
+        "[ui]\nsidebar_width = 30\n[ui.local_links]\nenabled = true\nmodifier = 'alt'\nsplit = 'down'\ntext = 'hx'\nimage_extensions = ['png']\n",
+    );
+    let links = &loaded.config.ui.local_links;
+    assert!(loaded.diagnostics.is_empty(), "{:?}", loaded.diagnostics);
+    assert!(links.enabled);
+    assert_eq!(links.modifier, LinkModifier::Alt);
+    assert_eq!(links.split, LinkSplit::Down);
+    assert_eq!(links.text, "hx");
+    assert_eq!(links.image_extensions, ["png"]);
+    let off = load_text("[ui]\nsidebar_width = 30\n");
+    assert!(!off.config.ui.local_links.enabled);
+    let bad = load_text("[ui.local_links]\nenabled = true\nmodifier = 'shift'\n");
+    assert!(!bad.diagnostics.is_empty());
+}

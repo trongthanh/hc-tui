@@ -92,6 +92,36 @@ mouse packets to the child program, even if `Shift` is lifted before the drag en
 `Shift+Middle`, `Shift+Right`, and wheel events keep their normal child/menu behavior, and
 floating or popup terminals keep existing mouse-reporting forwarding.
 
+## Opening local links (hc-tui only)
+
+Off by default. With `[ui.local_links] enabled = true`, `Ctrl`+click on an OSC 8 hyperlink that names a
+local path opens it in a new split beside the clicked pane:
+
+- a **folder** opens a shell in that folder,
+- an **image** (by extension) opens an image viewer,
+- anything else opens in the **editor** (`nvim` by default; a `#L12` fragment jumps to line 12).
+
+The link is a `file://` URL (any host) or a scheme-less path; `https:` and other schemes are left alone.
+Relative paths resolve in the clicked terminal's folder. The panel runs on the clicked terminal's
+machine as `/bin/sh`, which decides folder, image or file there, and it is one-shot: when the shell,
+viewer or editor exits, its split closes. The press is taken before the program's own mouse
+reporting, so the gesture also works over full-screen programs.
+
+```toml
+[ui.local_links]
+enabled = true
+modifier = "ctrl"      # ctrl, alt, ctrl+alt or none (a bare click)
+split = "right"        # right or down
+directory = ""         # shell text run in the folder; empty: $SHELL
+text = "nvim"          # the file path is appended
+image = ""             # the image path is appended; empty: chafa, timg, viu or kitten icat
+image_extensions = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"]
+```
+
+On macOS a terminal may turn `Ctrl`+click into a secondary click; a `Ctrl`+right-press on a link opens
+it too. hc-tui does not yet draw Kitty graphics from panes, so Kitty-protocol viewers (`kitten icat`,
+`chafa -f kitty`) show nothing inside the panel; the default prefers character-cell output.
+
 ## Alt shortcuts
 
 None of these are bound by default. Add the ones you want to `~/.config/herdr/config.toml`, then press `Ctrl+B Shift+R`

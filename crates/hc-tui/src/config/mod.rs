@@ -18,6 +18,7 @@ pub use tab_bar::TabBarRightEntryConfig;
 
 mod io;
 mod keybinds;
+mod local_links;
 mod registry;
 mod shell_command;
 mod sidebar;
@@ -34,6 +35,7 @@ pub use keybinds::{
     TerminalKey, format_key_combo, format_prefix_combos, normalize_key_combo,
     terminal_key_matches_combo,
 };
+pub use local_links::{LinkModifier, LinkSplit, LocalLinksConfig};
 pub use sidebar::{
     AgentSidebarToken, AgentsSidebarConfig, SidebarConfig, SidebarTokenColor, SidebarTokenStyle,
     SpaceSidebarToken, SpacesSidebarConfig,

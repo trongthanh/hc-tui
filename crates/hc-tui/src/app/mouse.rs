@@ -197,6 +197,12 @@ impl App {
             self.sched.mark_dirty(Instant::now());
             return;
         }
+        // hc-tui only: a modifier-click on a local-path link opens the
+        // link panel before selection, split grabs or pane reporting.
+        if self.try_open_local_link(&mouse) {
+            self.sched.mark_dirty(Instant::now());
+            return;
+        }
         // Down(Left) prologue: every left press reaching the main
         // dispatch retires the selection family first — the reference's
         // `Down(Left)` arm before any hit routing.

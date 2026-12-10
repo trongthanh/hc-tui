@@ -6,6 +6,10 @@ All notable changes to hc-tui are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Opt-in `[ui.local_links]` (hc-tui only): `Ctrl`+click an OSC 8 link to a local path to open it in a one-shot side split — a shell for a folder, an image viewer for an image, `nvim` for any other file — on the clicked terminal's machine and in its folder. `hc-vt` gains `Vt::hyperlink_uri`.
+
 ### Fixed
 
 - Dragging a split border no longer fails with "Split topology changed; start the drag again" in a tab whose stored layout still holds a pane whose terminal exited and was removed: the drag prunes leaves that are neither drawn nor in the inventory, and a live terminal another client added still fails the check.
