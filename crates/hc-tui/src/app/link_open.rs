@@ -258,11 +258,11 @@ impl App {
         let col = mouse.col.saturating_sub(hit.inner_rect.x);
         let viewport_row = mouse.row.saturating_sub(hit.inner_rect.y);
         let row = crate::selection::absolute_row_for_viewport(viewport_row, hit.scroll);
-        let uri = self
-            .displayed_pane(&hit.pane_id)?
-            .vt_ref()?
-            .hyperlink_uri(col, row)
-            .ok()??;
+        let vt = self.displayed_pane(&hit.pane_id)?.vt_ref()?;
+        let uri = match vt.hyperlink_uri(col, row).ok()? {
+            Some(uri) => uri,
+            None => self.remembered_link(&hit.pane_id, vt, row, col)?,
+        };
         Some((hit.pane_id.clone(), local_link_path(&uri)?))
     }
 

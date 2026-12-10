@@ -297,3 +297,46 @@ async fn an_ended_link_panel_is_forgotten_from_the_layout() {
     // as the unavailable notice instead of a write.
     assert!(app.notice.is_some(), "Forget was submitted");
 }
+
+/// hc core's screen-only repaint after a focus switch: the same text,
+/// no OSC 8 (herdr-core `Terminal::paint(0)` prefix).
+fn repaint_without_links(app: &mut App) {
+    let vt = app.pane.vt().expect("the pane has a VT");
+    vt.feed(b"\x18\x1b[!p\x1b[H\x1b[2Ja.rs web");
+}
+
+#[tokio::test]
+async fn a_link_survives_the_repaint_of_a_focus_switch() {
+    // Without a remember, the repaint kills the link: the reported bug.
+    let mut forgetful = gesture_app(true);
+    repaint_without_links(&mut forgetful);
+    assert_eq!(
+        forgetful.local_link_at(&press(&forgetful, MouseButton::Left, 1, Mods::CTRL)),
+        None
+    );
+    // The switch remembers first, so the click still finds the link.
+    let mut app = gesture_app(true);
+    app.remember_links();
+    repaint_without_links(&mut app);
+    assert_eq!(
+        app.local_link_at(&press(&app, MouseButton::Left, 1, Mods::CTRL)),
+        Some(("t1".into(), link("/home/user/a.rs", Some(3)).unwrap()))
+    );
+    assert_eq!(
+        app.local_link_at(&press(&app, MouseButton::Left, 6, Mods::CTRL)),
+        None,
+        "the remembered https link is still not a local link"
+    );
+}
+
+#[tokio::test]
+async fn a_changed_row_does_not_reuse_a_remembered_link() {
+    let mut app = gesture_app(true);
+    app.remember_links();
+    let vt = app.pane.vt().unwrap();
+    vt.feed(b"\x18\x1b[!p\x1b[H\x1b[2Jother text");
+    assert_eq!(
+        app.local_link_at(&press(&app, MouseButton::Left, 1, Mods::CTRL)),
+        None
+    );
+}

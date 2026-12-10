@@ -155,6 +155,7 @@ impl App {
             popup_pending: None,
             command_overlay: None,
             link_panels: Default::default(),
+            link_memory: Default::default(),
             peek: None,
             sched: sched::Scheduler::default(),
             focused: None,

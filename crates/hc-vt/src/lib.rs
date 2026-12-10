@@ -26,6 +26,7 @@ mod data;
 mod ffi;
 mod hooks;
 mod hyperlink;
+pub use hyperlink::LinkSpan;
 mod key;
 mod mouse;
 mod render;

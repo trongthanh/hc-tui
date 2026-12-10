@@ -106,6 +106,10 @@ new buffer in that panel's nvim, which takes focus, instead of another split. Th
 `/tmp/hc-tui-nvim-<uid>/<terminal>.sock`; folders, images, missing files, and a panel running a shell or
 viewer still get a new split. Set `reuse_editor = false` to always split.
 
+hc core repaints a pane without its OSC 8 links when focus moves (its screen replay drops them), so
+before each focus switch hc-tui remembers the links on screen by row text; a link stays clickable as
+long as its row shows the same text.
+
 The link is a `file://` URL (any host) or a scheme-less path; `https:` and other schemes are left alone.
 Relative paths resolve in the clicked terminal's folder. The panel runs on the clicked terminal's
 machine as `/bin/sh`, which decides folder, image or file there, and it is one-shot: when the shell,

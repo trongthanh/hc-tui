@@ -8,7 +8,54 @@ use crate::ffi;
 use crate::screen_text::{ok, screen_point};
 use crate::vt::{Error, Vt};
 
+/// One run of cells on a row that share an OSC 8 URI: `[start, end)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkSpan {
+    pub start: u16,
+    pub end: u16,
+    pub uri: String,
+}
+
 impl Vt {
+    /// Every linked run on absolute screen row `row`, left to right. Rows
+    /// whose hyperlink flag is clear cost one call; others read each cell.
+    pub fn hyperlink_spans(&self, row: u32) -> Result<Vec<LinkSpan>, Error> {
+        let (cols, _) = self.size()?;
+        if usize::try_from(row).map_or(true, |row| row >= self.total_rows().unwrap_or(0)) {
+            return Ok(Vec::new());
+        }
+        let grid_ref = self.grid_ref(screen_point(0, row))?;
+        let mut raw_row: ffi::Row = 0;
+        let mut flagged = false;
+        // SAFETY: `grid_ref` was just resolved; the row handle is read at once.
+        unsafe {
+            ok(ffi::ghostty_grid_ref_row(&grid_ref, &mut raw_row))?;
+            ok(ffi::ghostty_row_get(
+                raw_row,
+                ffi::ROW_DATA_HYPERLINK,
+                (&raw mut flagged).cast(),
+            ))?;
+        }
+        let mut spans: Vec<LinkSpan> = Vec::new();
+        if !flagged {
+            return Ok(spans);
+        }
+        for col in 0..cols {
+            let Some(uri) = self.hyperlink_uri(col, row)? else {
+                continue;
+            };
+            match spans.last_mut() {
+                Some(last) if last.end == col && last.uri == uri => last.end = col + 1,
+                _ => spans.push(LinkSpan {
+                    start: col,
+                    end: col + 1,
+                    uri,
+                }),
+            }
+        }
+        Ok(spans)
+    }
+
     /// The OSC 8 URI of the cell at `col` on absolute screen row `row`,
     /// or `None` when the cell carries no hyperlink. Positions outside
     /// the buffer read as `None`.

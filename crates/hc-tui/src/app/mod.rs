@@ -39,6 +39,7 @@ mod key_leases;
 mod key_routing;
 mod layout_actions;
 pub(crate) mod layout_mouse;
+mod link_memory;
 mod link_open;
 mod link_reuse;
 mod mouse;
@@ -234,6 +235,9 @@ pub struct App {
     /// Live `[ui.local_links]` panels (address → incarnation), forgotten
     /// from the layout when their one-shot program ends.
     link_panels: std::collections::BTreeMap<String, u64>,
+    /// Linked rows remembered per terminal before a focus switch repaints
+    /// them without their OSC 8 links (`[ui.local_links]`).
+    link_memory: std::collections::HashMap<String, link_memory::LinkMemory>,
     /// The worker-peek overlay — herdr-app's `terminal-peek`.
     peek: Option<popup::PeekState>,
     sched: sched::Scheduler,

@@ -118,6 +118,8 @@ pub const ROW_VIEWPORT_Y: i32 = 6;
 // include/ghostty/vt/screen.h.
 pub const ROW_DATA_WRAP: i32 = 1;
 pub const ROW_DATA_WRAP_CONTINUATION: i32 = 2;
+/// `GHOSTTY_ROW_DATA_HYPERLINK`: some cell in the row may carry a link.
+pub const ROW_DATA_HYPERLINK: i32 = 5;
 
 // Row-cell data (GhosttyRenderStateRowCellsData).
 pub const CELL_RAW: i32 = 1;

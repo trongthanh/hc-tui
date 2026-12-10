@@ -33,6 +33,9 @@ impl App {
         // invented releases or stranding the program's key state.
         let desired = self.desired_spec();
         if desired.as_ref().map(|s| s.terminal.as_str()) != self.pane.target() {
+            // hc core repaints the handed-over panes without their OSC 8
+            // links; remember them while the VTs still hold them.
+            self.remember_links();
             self.release_pane_mouse();
             // Read the outgoing target before parking: the park retires
             // the pane to Idle, and the observer that inherits the
