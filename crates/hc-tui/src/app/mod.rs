@@ -230,6 +230,9 @@ pub struct App {
     /// The `pane` command's zoomed overlay — the reference's
     /// `overlay_panes` entry for a spawned command pane.
     command_overlay: Option<popup::CommandOverlay>,
+    /// Live `[ui.local_links]` panels (address → incarnation), forgotten
+    /// from the layout when their one-shot program ends.
+    link_panels: std::collections::BTreeMap<String, u64>,
     /// The worker-peek overlay — herdr-app's `terminal-peek`.
     peek: Option<popup::PeekState>,
     sched: sched::Scheduler,

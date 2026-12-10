@@ -406,6 +406,7 @@ impl App {
                 self.close_peek();
             }
         }
+        self.reconcile_link_panels();
         // A `keys.command` pane is one-shot (`rm`): when its program ends
         // the split collapses and prior focus/zoom return — the
         // reference's `restore_overlay_after_exit` in `app/api.rs`.

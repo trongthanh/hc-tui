@@ -256,3 +256,37 @@ async fn the_panel_is_a_one_shot_split_right_of_the_clicked_pane() {
         Change::Split { ref target, vertical: false, zoomed: false, .. } if target == "t1"
     ));
 }
+
+#[tokio::test]
+async fn an_ended_link_panel_is_forgotten_from_the_layout() {
+    let mut app = gesture_app(true);
+    let creation = app
+        .link_panel_creation(&link("/home/user/a.rs", None).unwrap())
+        .unwrap();
+    assert_eq!(
+        creation
+            .params
+            .labels
+            .get(LINK_PANEL_LABEL)
+            .map(String::as_str),
+        Some("1")
+    );
+    let t1 = crate::sidebar::fixture::term("t1");
+    let mut panel = crate::sidebar::fixture::term("t9");
+    panel.created_ms = 9;
+    panel.labels.insert(LINK_PANEL_LABEL.into(), "1".into());
+    app.view.inventory_mut().replace(2, vec![t1.clone(), panel]);
+    app.reconcile_published_view();
+    assert_eq!(
+        app.link_panels.get("t9"),
+        Some(&9),
+        "a live panel is tracked"
+    );
+    assert!(app.notice.is_none());
+    app.view.inventory_mut().replace(3, vec![t1]);
+    app.reconcile_published_view();
+    assert!(app.link_panels.is_empty(), "the removed panel is forgotten");
+    // No operations store in this harness: the submitted Forget surfaces
+    // as the unavailable notice instead of a write.
+    assert!(app.notice.is_some(), "Forget was submitted");
+}

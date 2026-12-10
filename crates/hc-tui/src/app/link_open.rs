@@ -18,6 +18,10 @@ use hc_vt::Mods;
 /// The `$0` the panel script runs as — visible in `ps` and `hc ls`.
 const SCRIPT_NAME: &str = "hc-tui-link";
 
+/// The label that marks a link panel terminal, so any client — including
+/// one started after the click — drops it from the layout when it ends.
+pub(super) const LINK_PANEL_LABEL: &str = "hc-tui.link";
+
 /// A clicked link resolved to a path on the pane's machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct LocalLink {
@@ -256,6 +260,10 @@ impl App {
         creation.params.line = None;
         creation.params.keep = false;
         creation.params.rm = true;
+        creation
+            .params
+            .labels
+            .insert(LINK_PANEL_LABEL.into(), "1".into());
         if let Some(line) = link.line {
             creation
                 .params
@@ -263,6 +271,42 @@ impl App {
                 .insert("HC_LINK_LINE".into(), line.to_string());
         }
         Ok(creation)
+    }
+
+    /// Link panels are one-shot (`rm`): when one's program ends, its leaf
+    /// leaves the stored layout, as a `pane` command's overlay does. Left
+    /// behind, the dead leaf would make every split drag in that tab fail
+    /// its topology check.
+    pub(super) fn reconcile_link_panels(&mut self) {
+        let online = matches!(self.view.link, hc_proto::watch::Link::Online);
+        for (address, term) in self.view.inventory.terminals() {
+            if term.labels.contains_key(LINK_PANEL_LABEL)
+                && term.state == "live"
+                && term.finished_ms.is_none()
+            {
+                self.link_panels.insert(address.clone(), term.created_ms);
+            }
+        }
+        if !online {
+            return;
+        }
+        let ended = self
+            .link_panels
+            .iter()
+            .filter(|(address, created_ms)| {
+                self.view.inventory.get(address).is_none_or(|t| {
+                    t.created_ms != **created_ms || t.state != "live" || t.finished_ms.is_some()
+                })
+            })
+            .map(|(address, created_ms)| (address.clone(), *created_ms))
+            .collect::<Vec<_>>();
+        for (terminal, created_ms) in ended {
+            self.link_panels.remove(&terminal);
+            self.submit_action(Action::Forget {
+                terminal,
+                created_ms,
+            });
+        }
     }
 }
 
