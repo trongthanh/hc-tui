@@ -30,6 +30,7 @@ mod hyperlink;
 pub use hyperlink::LinkSpan;
 mod key;
 mod mouse;
+mod png_decode;
 mod render;
 mod screen_text;
 mod text;

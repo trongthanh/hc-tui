@@ -23,6 +23,8 @@ pub struct GraphicsPlacement<'vt> {
     pub cell: (i32, i32),
     pub grid_size: (u32, u32),
     pub render_px: (u32, u32),
+    pub offset_px: (u32, u32),
+    pub z: i32,
     /// Source crop in pixels: `(x, y, width, height)`.
     pub source: (u32, u32, u32, u32),
 }
@@ -45,6 +47,25 @@ impl Vt {
             ffi::ghostty_terminal_set(self.raw, OPT_IMAGE_STORAGE_LIMIT, (&raw const bytes).cast())
         };
         (rc == ffi::SUCCESS).then_some(()).ok_or(Error::Ghostty(rc))
+    }
+
+    /// Re-enter the alternate screen for a trusted text-only snapshot.
+    /// Preserve its image placements, while keeping the cursor save and
+    /// mode state of a real DECSET 1049. Never use for live program output.
+    pub fn enter_alt_for_repaint(&mut self) -> Result<(), Error> {
+        self.feed(b"\x1b7\x1b[?47h\x1b[H\x1b[0J");
+        for (mode, value) in [(47, false), (1049, true)] {
+            let config = ffi::ModeConfig { mode, value };
+            // SAFETY: OPT_MODE takes a ModeConfig and sets the mode bit
+            // synchronously without performing an alternate-screen switch.
+            let rc = unsafe {
+                ffi::ghostty_terminal_set(self.raw, ffi::OPT_MODE, (&raw const config).cast())
+            };
+            if rc != ffi::SUCCESS {
+                return Err(Error::Ghostty(rc));
+            }
+        }
+        Ok(())
     }
 
     /// Visit up to `limit` visible placements with resident RGB/RGBA pixels.
@@ -136,6 +157,17 @@ impl Vt {
                 FORMAT_RGBA => (PixelFormat::Rgba, 4),
                 _ => return None,
             };
+            macro_rules! placement_data {
+                ($key:expr, $ty:ty) => {{
+                    let mut value: $ty = 0;
+                    if ghostty_kitty_graphics_placement_get(iter.0, $key, (&raw mut value).cast())
+                        != ffi::SUCCESS
+                    {
+                        return None;
+                    }
+                    value
+                }};
+            }
             let width = read!(IMAGE_WIDTH, u32, 0);
             let height = read!(IMAGE_HEIGHT, u32, 0);
             let len = read!(IMAGE_DATA_LEN, usize, 0);
@@ -155,6 +187,11 @@ impl Vt {
                 cell: (info.viewport_col, info.viewport_row),
                 grid_size: (info.grid_cols, info.grid_rows),
                 render_px: (info.pixel_width, info.pixel_height),
+                offset_px: (
+                    placement_data!(PLACEMENT_X_OFFSET, u32),
+                    placement_data!(PLACEMENT_Y_OFFSET, u32),
+                ),
+                z: placement_data!(PLACEMENT_Z, i32),
                 source: (
                     info.source_x,
                     info.source_y,

@@ -32,6 +32,22 @@ fn reads_visible_inline_pixels_and_tracks_replacement() {
 }
 
 #[test]
+fn decodes_direct_png_with_alpha() {
+    let mut vt = Vt::new(12, 8, 4096);
+    vt.set_cell_px(8, 16);
+    vt.set_graphics_budget(1024 * 1024).unwrap();
+    vt.feed(concat!(
+        "\x1b_Ga=T,t=d,f=100,i=9,c=1,r=1,q=2;",
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DQAAAEgQGALFXOsAAAAABJRU5ErkJggg==",
+        "\x1b\\"
+    ).as_bytes());
+    let placements = vt.graphics_placements(1);
+    assert_eq!(placements.len(), 1);
+    assert_eq!(placements[0].format, PixelFormat::Rgba);
+    assert_eq!(placements[0].pixels, [255, 0, 0, 128]);
+}
+
+#[test]
 fn zero_budget_does_not_retain_an_inline_image() {
     let mut vt = Vt::new(12, 8, 4096);
     vt.set_graphics_budget(0).unwrap();
