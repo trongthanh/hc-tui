@@ -208,7 +208,7 @@ fn is_vi_family(command: &str) -> bool {
 
 /// The default image viewer: the first common terminal viewer found,
 /// holding the panel open until a key. Character-cell viewers come first
-/// because hc-tui does not draw Kitty graphics from panes yet.
+/// because the link panel must also work without a Kitty graphics host.
 const DEFAULT_IMAGE_VIEWER: &str = r#"if command -v chafa >/dev/null 2>&1; then chafa -f symbols "$p"; hc_wait
   elif command -v timg >/dev/null 2>&1; then timg -pq "$p"; hc_wait
   elif command -v viu >/dev/null 2>&1; then viu -b "$p"; hc_wait

@@ -69,6 +69,7 @@ pub struct Vt {
 impl Vt {
     /// `scrollback` bounds retained scrollback bytes (0 = none).
     pub fn new(cols: u16, rows: u16, scrollback: usize) -> Vt {
+        crate::png_decode::install();
         let mut raw = ptr::null_mut();
         let rc =
             unsafe { ffi::ghostty_terminal_new(ptr::null(), &mut raw, cols.max(1), rows.max(1)) };

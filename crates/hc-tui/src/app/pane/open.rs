@@ -75,6 +75,7 @@ impl Pane {
             paint_fallback: None,
             paint_started: false,
             repaint: None,
+            snapshot_clear: None,
             // A reply can report another viewer's current grid. If our
             // allocation changed while opening, that does not update the
             // size registered by this attach's original request.

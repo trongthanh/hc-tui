@@ -182,9 +182,8 @@ pub fn send_theme_query() -> std::io::Result<bool> {
 }
 
 /// `HOST_CELL_SIZE_QUERY` — asked only when the ioctl gave no pixel
-/// geometry, the reference's `host_cell_size_query_required` gate (its
-/// kitty-graphics precondition has no hc-tui consumer yet; pixel mouse
-/// and FACTS use the reply either way).
+/// geometry, the reference's `host_cell_size_query_required` gate.
+/// Pixel mouse, pane image placement and FACTS use the measured pitch.
 pub(crate) fn host_cell_size_query_required() -> bool {
     ioctl_cell_px().is_none()
 }

@@ -5,6 +5,7 @@
 //! `vendor/ghostty/include/ghostty/vt/*.h`. Safe ownership wrappers in
 //! the other modules are responsible for valid handles and buffers.
 
+pub(crate) mod graphics;
 mod mouse;
 pub use mouse::*;
 
@@ -35,6 +36,7 @@ pub const OPT_COLOR_BACKGROUND: i32 = 12;
 pub const OPT_COLOR_PALETTE: i32 = 14;
 pub const OPT_SCROLLBACK_MAX_BYTES: i32 = 27;
 pub const OPT_MODE_DEFAULT: i32 = 33;
+pub const OPT_MODE: i32 = 34;
 
 // Terminal data (GhosttyTerminalData).
 pub const DATA_COLS: i32 = 1;

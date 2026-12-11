@@ -69,6 +69,25 @@ specific core that you manage yourself.
   close the terminal window: your agents keep running in the core. Please open an issue with your macOS version and
   terminal.
 
+## Inline images (Kitty graphics)
+
+To display in-band Kitty graphics in regular panes, use a terminal that supports the Kitty graphics
+protocol and opt in in your [config file](install.md):
+
+```toml
+[terminal]
+kitty_graphics = true
+```
+
+Restart `hc-tui` after changing the setting. For a smoke check in Kitty, run
+`kitten icat --transfer-mode=stream picture.png` in a pane. The command must send the image bytes
+through the pane stream; shared-memory and file-reference transfers are not supported. The same
+stream mode is needed when the pane lives on a different machine.
+
+This first version handles regular (non-placeholder) placements in the main pane layout. Images
+are suspended while overlays are composing and in popups. An image emitted before the viewer attached
+may not be replayed by the core; redisplay it after attaching. This is separate from clipboard image paste.
+
 ## Reporting a bug
 
 Include the output of `hc-tui --version`, your OS and terminal, and the exact message or a screenshot.

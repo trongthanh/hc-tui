@@ -146,6 +146,7 @@ pub struct ClientShellConfig {
     /// `[advanced] scrollback_limit_bytes` — Herdr's per-pane VT budget,
     /// used for the focused viewer and every cached observer alike.
     pub scrollback_limit_bytes: usize,
+    pub kitty_graphics: bool,
     pub right_click_passthrough_modifiers: Option<hc_vt::Mods>,
     pub prompt_new_tab_name: bool,
     pub prompt_new_workspace_name: bool,
@@ -246,6 +247,7 @@ impl ClientShellConfig {
             mouse_scroll_lines: ui.mouse_scroll_lines(),
             attach_history_lines: config.advanced.attach_history(),
             scrollback_limit_bytes: config.advanced.scrollback_limit_bytes,
+            kitty_graphics: config.kitty_graphics_enabled(),
             right_click_passthrough_modifiers: ui.right_click_passthrough_modifiers().map(|mods| {
                 let mut value = hc_vt::Mods::NONE;
                 for (key, bit) in [

@@ -10,6 +10,8 @@ All notable changes to hc-tui are documented here. The format follows
 
 - Opt-in `[ui.local_links]` (hc-tui only): `Ctrl`+click an OSC 8 link to a local path to open it in a one-shot side split — a shell for a folder, an image viewer for an image, `nvim` for any other file — on the clicked terminal's machine and in its folder. `hc-vt` gains `Vt::hyperlink_uri`. With `nvim`, a file clicked while a link panel is open in the tab opens as a new buffer in that panel (`reuse_editor`, on by default).
 
+- Opt-in `[terminal] kitty_graphics = true` renders in-band Kitty RGB, RGBA, and PNG images in regular panes, including fullscreen applications. Images survive pane focus changes without requiring the application to resend them.
+
 ### Fixed
 
 - Dragging a split border no longer fails with "Split topology changed; start the drag again" in a tab whose stored layout still holds a pane whose terminal exited and was removed: the drag prunes leaves that are neither drawn nor in the inventory, and a live terminal another client added still fails the check.

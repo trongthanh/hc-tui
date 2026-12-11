@@ -208,6 +208,12 @@ impl AdvancedConfig {
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
+pub struct TerminalConfig {
+    pub kitty_graphics: Option<bool>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub struct ExperimentalConfig {
     /// Deprecated compatibility key for `terminal.kitty_graphics`.
     pub kitty_graphics: Option<bool>,

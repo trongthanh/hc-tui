@@ -63,6 +63,32 @@ fn frame_emits_one_atomic_block_with_cursor_inside_and_ime_anchor_after() {
 }
 
 #[test]
+fn graphics_only_frame_is_synchronized_and_drop_removes_owned_images() {
+    let mut bytes = Vec::new();
+    {
+        let mut backend = AnsiBackend::new(&mut bytes);
+        let cursor = cursor(1, 1, true);
+        let empty = std::iter::empty::<(u16, u16, &Cell)>;
+        backend.draw(empty()).unwrap();
+        backend.set_frame_cursor(cursor);
+        backend.flush().unwrap();
+        backend.out.clear();
+        backend.draw(empty()).unwrap();
+        backend.set_frame_cursor(cursor);
+        backend.set_graphics(crate::kitty_graphics::Frame {
+            bytes: b"\x1b_Ga=p,i=123;\x1b\\".to_vec(),
+            live_ids: vec![123],
+        });
+        backend.flush().unwrap();
+        assert!(backend.emitted());
+        assert_atomic_frame(backend.out);
+        let s = std::str::from_utf8(backend.out).unwrap();
+        assert!(s.contains("\x1b_Ga=p,i=123;\x1b\\\x1b[2;2H"));
+    }
+    assert!(bytes.ends_with(b"\x1b_Ga=d,d=I,i=123,q=2;\x1b\\"));
+}
+
+#[test]
 fn hidden_cursor_frame_keeps_anchor_inside_and_repeats_it_after() {
     let mut bytes = Vec::new();
     {
@@ -98,7 +124,11 @@ fn identical_frame_emits_nothing_and_marks_no_emission() {
         backend.set_frame_cursor(cursor(1, 1, true));
         Backend::flush(&mut backend).unwrap();
         assert!(!backend.emitted());
-        assert!(bytes.is_empty(), "identical frame emitted: {bytes:?}");
+        assert!(
+            backend.out.is_empty(),
+            "identical frame emitted: {:?}",
+            backend.out
+        );
     }
 }
 

@@ -110,6 +110,7 @@ impl App {
             let mut frame = term.get_frame();
             draw::draw(self, &mut frame, now);
         }
+        term.backend_mut().set_graphics(self.graphics.take_frame());
         term.backend_mut()
             .set_frame_cursor(self.resolve_host_cursor());
         term.apply_buffer_with_cursor(None)?;

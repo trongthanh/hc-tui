@@ -27,6 +27,7 @@ mod float;
 mod float_draw;
 mod float_reconcile;
 mod global_menu;
+mod graphics;
 mod help;
 mod host;
 mod image_paste;
@@ -395,6 +396,7 @@ pub struct App {
     /// Probed host-terminal facts (colors, cell pitch) — late replies
     /// update it and re-seed panes.
     host_facts: crate::host::HostFacts,
+    graphics: graphics::Scene,
     /// The reference's `mark_active_tab_seen`/`apply_pane_state_change`:
     /// an idle agent reports `Done` only while unseen; focusing its
     /// workspace marks every active-tab pane seen at once.

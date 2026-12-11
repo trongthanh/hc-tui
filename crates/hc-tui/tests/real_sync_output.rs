@@ -110,6 +110,7 @@ fn spawn_tui(scratch: &ScratchCore) -> (OwnedFd, Child) {
     command
         .env_clear()
         .envs(tui_env(scratch))
+        .env("HC_TUI_NO_UPDATE_CHECK", "1")
         .current_dir(&scratch.work)
         .stdin(dup())
         .stdout(dup())
@@ -272,5 +273,99 @@ async fn every_paint_shows_a_complete_synchronized_frame() {
         torn.is_empty(),
         "a paint showed a half-written frame:\n{}",
         torn.first().cloned().unwrap_or_default()
+    );
+}
+
+/// Drive a real attach with live image bytes and parse the host's output
+/// into a second VT, just like the synchronized text test above.
+#[tokio::test]
+#[ignore = "needs HC_TUI_TEST_CORE: a real pinned herdr-core binary"]
+async fn kitty_graphics_traverses_the_core_and_host_pty() {
+    graphics_roundtrip(false).await;
+    graphics_roundtrip(true).await;
+}
+
+async fn graphics_roundtrip(fullscreen: bool) {
+    let scratch = ScratchCore::spawn().await;
+    let config = scratch.root.join("config/herdr");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(
+        config.join("config.toml"),
+        "[terminal]\nkitty_graphics = true\n",
+    )
+    .unwrap();
+    let client = Client::connect(&scratch.endpoint, None::<&std::ffi::OsStr>)
+        .await
+        .unwrap();
+    let program = concat!(
+        "printf 'ready-for-image\\n'; while [ ! -f show ]; do sleep 0.02; done; ",
+        "printf '\\033[5;5H\\033_Ga=T,t=d,f=24,i=7,s=1,v=1,c=1,r=1,q=2;/wAA\\033\\\\'; ",
+        "printf '\\033[8;1Himage-sent'; while [ ! -f delete ]; do sleep 0.02; done; ",
+        "printf '\\033_Ga=d,d=I,i=7,q=2;\\033\\\\'; read -r line",
+    );
+    let program = if fullscreen {
+        format!("printf '\\033[?1049h'; {program}")
+    } else {
+        program.into()
+    };
+    client
+        .terminal_run(RunParams {
+            argv: vec!["sh".into(), "-c".into(), program],
+            name: Some("inline-image".into()),
+            cwd: Some(scratch.work.to_string_lossy().into_owned()),
+
+            ..RunParams::default()
+        })
+        .await
+        .unwrap();
+
+    let (master, mut child) = spawn_tui(&scratch);
+    let fd = master.as_raw_fd();
+    let send = |bytes: &[u8]| unsafe { libc::write(fd, bytes.as_ptr().cast(), bytes.len()) };
+    let mut paints = Paints::default();
+    let mut host = Vt::new(COLS, ROWS, 0);
+    host.set_graphics_budget(1024 * 1024).unwrap();
+    host.set_cell_px(8, 16);
+    let mut buf = [0u8; 65536];
+    let mut phase = 0;
+    let deadline = Instant::now() + DEADLINE;
+    while phase < 3 && Instant::now() < deadline {
+        let n = unsafe { libc::read(fd, buf.as_mut_ptr().cast(), buf.len()) };
+        if n <= 0 {
+            tokio::time::sleep(POLL).await;
+            continue;
+        }
+        for paint in paints.push(&buf[..n as usize]) {
+            host.feed(&paint);
+        }
+        let replies = host.take_replies().unwrap_or_default();
+        if !replies.is_empty() {
+            send(&replies);
+        }
+        let advance = match phase {
+            0 if screen(&mut host).contains("ready-for-image") => {
+                std::fs::write(scratch.work.join("show"), []).unwrap();
+                true
+            }
+            1 if host
+                .graphics_placements(1)
+                .first()
+                .is_some_and(|image| image.pixels == [255, 0, 0] && image.image_id != 7) =>
+            {
+                std::fs::write(scratch.work.join("delete"), []).unwrap();
+                true
+            }
+            2 => host.graphics_placements(1).is_empty(),
+            _ => false,
+        };
+        phase += u8::from(advance);
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    assert_eq!(
+        phase,
+        3,
+        "graphics stream stalled (0=not ready, 1=not shown, 2=not deleted; fullscreen={fullscreen}); pane reached image marker: {}",
+        screen(&mut host).contains("image-sent")
     );
 }

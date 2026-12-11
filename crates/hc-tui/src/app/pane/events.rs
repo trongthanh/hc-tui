@@ -204,6 +204,10 @@ impl Pane {
                     self.await_warm = false;
                     self.warm_expect = None;
                     if warm {
+                        if self.kitty_graphics {
+                            live.snapshot_clear =
+                                self.vt.as_ref().map(snapshot_clear::SnapshotClear::new);
+                        }
                         // The paint replaces the screen, so the surface
                         // cache the previous painter filled no longer
                         // describes it; resize to the reply's grid before
@@ -219,6 +223,12 @@ impl Pane {
                     } else {
                         let mut vt =
                             Vt::new(live.core_grid.0, live.core_grid.1, self.scrollback_bytes);
+                        let image_budget = if self.kitty_graphics {
+                            16 * 1024 * 1024
+                        } else {
+                            0
+                        };
+                        let _ = vt.set_graphics_budget(image_budget);
                         self.initial = seed_host(&mut vt, &self.host);
                         self.render_cache = None;
                         self.vt = Some(vt);
@@ -228,7 +238,7 @@ impl Pane {
                 // A program's synchronized frame reaches the VT only when
                 // it closes: until then the pane keeps painting the last
                 // complete frame — cells and cursor.
-                sync_output::feed(&mut self.sync_output, live, &mut self.vt, &bytes, now);
+                snapshot_clear::feed(&mut self.sync_output, live, &mut self.vt, &bytes, now);
                 let Some(vt) = &mut self.vt else {
                     return;
                 };
@@ -239,6 +249,9 @@ impl Pane {
                 // fallback instead of holding the gate forever.
                 let released = live.paint_gate.feed(&bytes, now);
                 if let Some(end) = released {
+                    if let Some(pending) = live.snapshot_clear.take() {
+                        vt.feed(&pending.flush());
+                    }
                     if matches!(end, paint_gate::GateEnd::Fallback) {
                         live.paint_fallback = Some(paint_gate::PAINT_FALLBACK_REASON);
                     }
@@ -287,6 +300,13 @@ impl Pane {
                     && !live.paint_gate.await_paint()
                     && let Some(vt) = &mut self.vt
                 {
+                    if self.kitty_graphics
+                        && let Some(pending) = live
+                            .snapshot_clear
+                            .replace(snapshot_clear::SnapshotClear::new(vt))
+                    {
+                        vt.feed(&pending.flush());
+                    }
                     if let Some(repaint) = &mut live.repaint {
                         repaint.flush_tail(vt);
                         repaint.reset(now);
