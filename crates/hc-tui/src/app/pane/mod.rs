@@ -31,6 +31,7 @@ mod pending_lifecycle;
 mod pending_queue;
 mod render_cache;
 mod repaint;
+pub(super) mod snapshot_clear;
 mod tasks;
 
 pub(crate) use render_cache::PaneRenderCache;
@@ -97,6 +98,7 @@ struct Live {
     paint_fallback: Option<&'static str>,
     paint_started: bool,
     repaint: Option<repaint::Repaint>,
+    snapshot_clear: Option<snapshot_clear::SnapshotClear>,
     /// The size we last successfully asked the core for.
     sent_size: Option<(u16, u16)>,
     /// Latest allocated size awaiting a send (coalesced on Full).

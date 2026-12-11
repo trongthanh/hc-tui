@@ -115,6 +115,11 @@ impl Pane {
             };
             let mut released = false;
             if live.paint_gate.fire(now) {
+                if let Some(pending) = live.snapshot_clear.take()
+                    && let Some(vt) = &mut self.vt
+                {
+                    vt.feed(&pending.flush());
+                }
                 live.paint_fallback = Some(PAINT_FALLBACK_REASON);
                 if let Some(vt) = &mut self.vt
                     && vt.size() != Ok(live.core_grid)
@@ -132,6 +137,9 @@ impl Pane {
             {
                 if let Some(vt) = &mut self.vt {
                     repaint.finish_without_marker(vt);
+                    if let Some(pending) = live.snapshot_clear.take() {
+                        vt.feed(&pending.flush());
+                    }
                 }
                 live.paint_fallback = Some(PAINT_FALLBACK_REASON);
                 released = true;

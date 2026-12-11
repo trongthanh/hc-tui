@@ -235,6 +235,103 @@ async fn the_stale_observer_closes_once_the_focused_wire_paints() {
     assert!(std::ptr::eq(shown, &app.pane));
 }
 
+/// Both directions of the same-tab focus handoff get a screen-only
+/// core repaint; neither may treat its synthetic ED2 as a program clear.
+#[tokio::test]
+async fn focus_handoffs_keep_inline_graphics_in_the_visible_split() {
+    graphics_handoff(false).await;
+    graphics_handoff(true).await;
+}
+
+async fn graphics_handoff(fullscreen: bool) {
+    let mut app = two_pane_app();
+    let (accepted, mut requests) = mpsc::channel(16);
+    app.open_attach = attach_opens(accepted);
+    app.shell.kitty_graphics = true;
+    app.pane = app.new_pane();
+    app.observers.clear();
+    app.sync_target();
+    app.sync_observers();
+    let mut cores = serve_all(&mut requests, &app, 2).await;
+    let mut paint = pane::snapshot_clear::CORE_SNAPSHOT_HEADER.to_vec();
+    paint.extend(b"\x1b[?9001l");
+    let mut image_paint = pane::snapshot_clear::CORE_SNAPSHOT_HEADER.to_vec();
+    image_paint.extend(b"primary text");
+    if fullscreen {
+        image_paint.extend(b"\x1b[?1049h\x1b[!p");
+    }
+    image_paint.extend(b"image pane\x1b[?9001l");
+    let mut initial = image_paint.clone();
+    initial.extend(concat!(
+        "\x1b[4;5H\x1b_Ga=T,t=d,f=100,i=7,c=1,r=1,q=2;",
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DQAAAEgQGALFXOsAAAAABJRU5ErkJggg==",
+        "\x1b\\"
+    ).as_bytes());
+    cores
+        .get_mut(&("t1".into(), false))
+        .unwrap()
+        .send_stream(7, Kind::Data, &initial)
+        .await;
+    cores
+        .get_mut(&("t2".into(), true))
+        .unwrap()
+        .send_stream(7, Kind::Data, &paint)
+        .await;
+    while !app.pane.has_fresh_paint() || !app.observers["t2"].has_fresh_paint() {
+        drive(&mut app).await;
+    }
+    let assert_image = |app: &App| {
+        let vt = app.displayed_pane("t1").unwrap().vt_ref().unwrap();
+        let images = vt.graphics_placements(2);
+        assert_eq!(images.len(), 1);
+        assert_eq!(images[0].pixels, [255, 0, 0, 128]);
+        assert_eq!(images[0].cell, (4, 3));
+        assert_eq!(vt.alt_screen().unwrap(), fullscreen);
+        assert_eq!(vt.mode(1049).unwrap(), fullscreen);
+        assert!(!vt.mode(47).unwrap());
+    };
+    assert_image(&app);
+    for (focus, other) in [("t2", "t1"), ("t1", "t2")] {
+        app.focused = Some(focus.into());
+        app.refresh_projection();
+        app.sync_target();
+        app.sync_observers();
+        let mut switched = serve_all(&mut requests, &app, 2).await;
+        for ((id, _), attach) in &mut switched {
+            if id == "t1" {
+                // Split the synthetic alternate-screen enter across frames.
+                let split =
+                    pane::snapshot_clear::CORE_SNAPSHOT_HEADER.len() + b"primary text\x1b[?1".len();
+                attach
+                    .send_stream(7, Kind::Data, &image_paint[..split])
+                    .await;
+                attach
+                    .send_stream(7, Kind::Data, &image_paint[split..])
+                    .await;
+            } else {
+                attach.send_stream(7, Kind::Data, &paint).await;
+            }
+        }
+        while !app.pane.has_fresh_paint() || !app.observers[other].has_fresh_paint() {
+            drive(&mut app).await;
+        }
+        assert_image(&app);
+        cores = switched;
+    }
+    cores
+        .get_mut(&("t1".into(), false))
+        .unwrap()
+        .send_stream(7, Kind::Data, b"\x1b[H\x1b[2Jremoved")
+        .await;
+    timeout(testcore::DEADLINE, async {
+        while !app.pane.vt_ref().unwrap().graphics_placements(1).is_empty() {
+            drive(&mut app).await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
 /// Unfocusing a pane whose wire is down hands its retained screen to a
 /// fresh observer — the visible pane keeps its last paint, cursor and
 /// palette state while the observe attach opens.
