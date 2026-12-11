@@ -5,6 +5,7 @@
 //! `vendor/ghostty/include/ghostty/vt/*.h`. Safe ownership wrappers in
 //! the other modules are responsible for valid handles and buffers.
 
+pub(crate) mod graphics;
 mod mouse;
 pub use mouse::*;
 
