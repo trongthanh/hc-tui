@@ -74,6 +74,9 @@ impl App {
         if self.agent_panel_sort_manual {
             next.agent_panel_sort = previous.agent_panel_sort;
         }
+        // Like Herdr, keep this fixed until restart: existing pane VTs
+        // were configured when their attach streams opened.
+        next.kitty_graphics = self.shell.kitty_graphics;
         self.shell = next;
         self.prefix.reset();
         self.release_pane_mouse();

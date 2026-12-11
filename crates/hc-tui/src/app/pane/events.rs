@@ -219,6 +219,12 @@ impl Pane {
                     } else {
                         let mut vt =
                             Vt::new(live.core_grid.0, live.core_grid.1, self.scrollback_bytes);
+                        let image_budget = if self.kitty_graphics {
+                            16 * 1024 * 1024
+                        } else {
+                            0
+                        };
+                        let _ = vt.set_graphics_budget(image_budget);
                         self.initial = seed_host(&mut vt, &self.host);
                         self.render_cache = None;
                         self.vt = Some(vt);

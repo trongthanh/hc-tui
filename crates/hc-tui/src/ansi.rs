@@ -37,6 +37,7 @@ pub trait FrameCursor {
     /// The cursor the upcoming buffer apply should end at. The app sets
     /// it between composing the frame and applying the buffer.
     fn set_frame_cursor(&mut self, _cursor: HostCursor) {}
+    fn set_graphics(&mut self, _frame: crate::kitty_graphics::Frame) {}
     /// Whether the most recent `Backend::flush` wrote frame bytes.
     /// Defaults to `true` so non-ANSI backends keep counting draws.
     fn emitted(&self) -> bool {
@@ -89,6 +90,8 @@ pub struct AnsiBackend<W: Write> {
     emitted_cursor: Option<HostCursor>,
     /// Whether the last `flush` wrote bytes.
     emitted: bool,
+    graphics: crate::kitty_graphics::Frame,
+    live_image_ids: Vec<u32>,
 }
 
 impl<W: Write> AnsiBackend<W> {
@@ -103,6 +106,8 @@ impl<W: Write> AnsiBackend<W> {
             cursor: None,
             emitted_cursor: None,
             emitted: false,
+            graphics: Default::default(),
+            live_image_ids: Vec::new(),
         }
     }
 }
@@ -111,8 +116,25 @@ impl<W: Write> FrameCursor for AnsiBackend<W> {
     fn set_frame_cursor(&mut self, cursor: HostCursor) {
         self.cursor = Some(cursor);
     }
+    fn set_graphics(&mut self, frame: crate::kitty_graphics::Frame) {
+        self.graphics = frame;
+    }
     fn emitted(&self) -> bool {
         self.emitted
+    }
+}
+
+impl<W: Write> Drop for AnsiBackend<W> {
+    fn drop(&mut self) {
+        if self.live_image_ids.is_empty() {
+            return;
+        }
+        let mut bytes = Vec::new();
+        for id in self.live_image_ids.drain(..) {
+            crate::kitty_graphics::delete_image(&mut bytes, id);
+        }
+        // The CLI drops the backend before leaving the alternate screen.
+        let _ = self.out.write_all(&bytes).and_then(|()| self.out.flush());
     }
 }
 
@@ -230,11 +252,17 @@ impl<W: Write> Backend for AnsiBackend<W> {
             self.emitted = false;
             return Ok(());
         };
-        if self.cells == 0 && !self.frame_clear && self.emitted_cursor == Some(cursor) {
+        let graphics = std::mem::take(&mut self.graphics);
+        if self.cells == 0
+            && !self.frame_clear
+            && graphics.bytes.is_empty()
+            && self.emitted_cursor == Some(cursor)
+        {
             self.frame.clear();
             self.emitted = false;
             return Ok(());
         }
+        self.frame.extend_from_slice(&graphics.bytes);
         // Final cursor state inside the sync block — the reference's
         // `write_host_cursor_state` (shape only on change), then sync
         // end and the IME anchor repeat.
@@ -251,8 +279,16 @@ impl<W: Write> Backend for AnsiBackend<W> {
         self.frame.extend_from_slice(b"\x1b[?2026l");
         let _ = write!(self.frame, "\x1b[{};{}H", cursor.y + 1, cursor.x + 1);
         self.frame.extend_from_slice(vis);
-        self.out.write_all(&self.frame)?;
-        self.out.flush()?;
+        if let Err(err) = self
+            .out
+            .write_all(&self.frame)
+            .and_then(|()| self.out.flush())
+        {
+            // A partial write may have created images from either frame.
+            self.live_image_ids.extend(graphics.live_ids);
+            return Err(err);
+        }
+        self.live_image_ids = graphics.live_ids;
         self.emitted_cursor = Some(cursor);
         self.emitted = true;
         Ok(())

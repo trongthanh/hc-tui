@@ -53,6 +53,7 @@ pub(crate) mod workspace_branch;
 mod mouse_geometry;
 
 mod ansi;
+mod kitty_graphics;
 
 mod keybind_help;
 

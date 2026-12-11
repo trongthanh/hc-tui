@@ -95,6 +95,7 @@ impl App {
         let mouse_capture = shell.mouse_capture;
         let mut pane = pane::Pane::new(pane_tx.clone(), open.clone());
         pane.set_scrollback_bytes(shell.scrollback_limit_bytes);
+        pane.kitty_graphics = shell.kitty_graphics;
         pane.set_attach_history(shell.attach_history_lines);
         App {
             notice: None,
@@ -245,6 +246,7 @@ impl App {
             last_visible_cursor: None,
             quitting: false,
             host_facts: crate::host::HostFacts::default(),
+            graphics: Default::default(),
             presentation: presentation::Presentation::default(),
             notifications: notifications::Notifications::default(),
             notifications_seeded: false,
@@ -282,6 +284,7 @@ impl App {
         let mut pane = pane::Pane::new(self.pane_tx.clone(), self.open_attach.clone());
         pane.set_host_facts(self.host_facts.clone());
         pane.set_scrollback_bytes(self.shell.scrollback_limit_bytes);
+        pane.kitty_graphics = self.shell.kitty_graphics;
         pane.set_attach_history(self.shell.attach_history_lines);
         pane
     }

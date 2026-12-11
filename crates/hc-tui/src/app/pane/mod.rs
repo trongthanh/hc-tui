@@ -303,6 +303,7 @@ pub struct Pane {
     /// `[advanced] scrollback_limit_bytes` — the VT budget for every role
     /// that builds one. Set once by the app at construction.
     scrollback_bytes: usize,
+    pub(super) kitty_graphics: bool,
     /// `[advanced] attach_history_lines` — the scrollback a cold attach
     /// asks the core to replay. A warm attach asks for the screen only.
     attach_history: u64,
@@ -365,6 +366,7 @@ impl Pane {
             pending_clipboard: Vec::new(),
             pacing: pacing::Pacing::default(),
             scrollback_bytes: crate::config::DEFAULT_SCROLLBACK_LIMIT_BYTES,
+            kitty_graphics: false,
             attach_history: crate::config::DEFAULT_ATTACH_HISTORY_LINES,
             sync_output: sync_output::SyncOutput::default(),
             attaches: 0,

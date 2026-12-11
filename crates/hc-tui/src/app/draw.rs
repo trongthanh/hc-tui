@@ -329,6 +329,7 @@ pub fn draw(app: &mut App, frame: &mut ratatui::Frame, now: Instant) {
     // Any overlay composited over a pane surface may have written over a
     // wide-tail slot — a full rescan is required. Without overlays the
     // cache-blitted interiors are already marked and the walk skips them.
+    app.compose_graphics(area, mode_bar, overlay_painted || pane_overlay_flatten);
     if overlay_painted {
         mark_wide_tail_slots(buf);
     } else {
