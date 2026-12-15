@@ -32,6 +32,7 @@ mod pending_queue;
 mod render_cache;
 mod repaint;
 pub(super) mod snapshot_clear;
+mod staging;
 mod tasks;
 
 pub(crate) use render_cache::PaneRenderCache;
@@ -97,10 +98,14 @@ struct Live {
     /// status-line diagnostic, never the red error card.
     paint_fallback: Option<&'static str>,
     paint_started: bool,
+    /// Offscreen initial-paint buffer held until `paint_gate` releases.
+    staging: Option<staging::Staging>,
     repaint: Option<repaint::Repaint>,
     snapshot_clear: Option<snapshot_clear::SnapshotClear>,
     /// The size we last successfully asked the core for.
     sent_size: Option<(u16, u16)>,
+    /// Suppress ownership warnings briefly after a local resize request.
+    resize_notice_after: Option<Instant>,
     /// Latest allocated size awaiting a send (coalesced on Full).
     desired_size: Option<(u16, u16)>,
     /// Focus awaiting a send (coalesced on Full).
@@ -131,6 +136,7 @@ enum State {
         attempts: u32,
         resumed: bool,
         requested_grid: (u16, u16),
+        requested_history: u64,
     },
     /// Attached.
     Live(Box<Live>),

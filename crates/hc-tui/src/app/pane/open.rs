@@ -18,6 +18,7 @@ impl Pane {
             out_rx,
             resumed,
             requested_grid,
+            requested_history,
             ..
         } = std::mem::replace(&mut self.state, State::Idle)
         else {
@@ -71,15 +72,17 @@ impl Pane {
             writer,
             core_grid,
             negotiated,
-            paint_gate: paint_gate::PaintGate::new(),
+            paint_gate: paint_gate::PaintGate::new(requested_history, self.scrollback_bytes),
             paint_fallback: None,
             paint_started: false,
+            staging: None,
             repaint: None,
             snapshot_clear: None,
             // A reply can report another viewer's current grid. If our
             // allocation changed while opening, that does not update the
             // size registered by this attach's original request.
             sent_size: (requested_grid != self.allocated).then_some(requested_grid),
+            resize_notice_after: None,
             desired_size: None,
             desired_focus: if silent {
                 None

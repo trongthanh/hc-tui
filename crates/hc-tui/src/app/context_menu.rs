@@ -6,6 +6,7 @@
 //! Machine rows are the hc-tui extension documented in parity.md.
 use super::input::{MouseButton, MouseEventKind, MouseInput, TerminalKey};
 use super::*;
+use crate::chrome::machines::EnterAction;
 use crate::chrome::menu::{ContextMenu, ContextMenuAction, ContextMenuTarget};
 use crate::operations::{Action, Change};
 use crossterm::event::KeyCode;
@@ -41,8 +42,13 @@ impl App {
             // A remote machine is connected only while its endpoint is
             // Online; the Local row's own items never depend on this.
             let connected = self.endpoint_is_online(&hit);
+            let can_log_in = self.machine_enter_action(&hit) == EnterAction::LogIn;
             self.menu = Some(ContextMenu {
-                target: ContextMenuTarget::Machine { name, connected },
+                target: ContextMenuTarget::Machine {
+                    name,
+                    connected,
+                    can_log_in,
+                },
                 x: point.0,
                 y: point.1,
                 highlighted: 0,
@@ -106,47 +112,6 @@ impl App {
         {
             self.open_pane_context_menu(&pane_id, point);
         }
-    }
-
-    fn open_workspace_context_menu(&mut self, workspace_id: &str, point: (u16, u16)) {
-        let Some((snapshot, workspace)) = self
-            .projection
-            .endpoints
-            .iter()
-            .filter_map(|e| e.snapshot.as_deref())
-            .find_map(|s| {
-                let workspace = s
-                    .workspaces
-                    .iter()
-                    .find(|w| w.workspace_id == workspace_id)?;
-                Some((s, workspace))
-            })
-        else {
-            return;
-        };
-        // hc-tui's worktree facts are always empty (managed worktree groups
-        // are deferred): a git checkout shows the New/Open worktree items,
-        // which report as unavailable when activated. Only the core's own
-        // branch marks a checkout; the probe's fallback branch does not.
-        let core_branch = workspace.branch.is_some()
-            && super::branch_probe::core_branch(&self.view, &snapshot.panes, workspace_id);
-        let is_git = workspace.worktree.is_some() || core_branch;
-        self.menu = Some(ContextMenu {
-            target: ContextMenuTarget::Workspace {
-                workspace_id: workspace_id.to_owned(),
-                is_git,
-                is_linked_worktree: workspace
-                    .worktree
-                    .as_ref()
-                    .is_some_and(|w| w.is_linked_worktree),
-                has_worktree_children: false,
-                close_group: false,
-                collapsed: false,
-            },
-            x: point.0,
-            y: point.1,
-            highlighted: 0,
-        });
     }
 
     fn open_tab_context_menu(&mut self, tab_id: &str, point: (u16, u16)) {
@@ -267,9 +232,12 @@ impl App {
             ContextMenuTarget::Workspace { workspace_id, .. } => match action {
                 ContextMenuAction::Rename => self.rename_workspace_for(workspace_id),
                 ContextMenuAction::Close => self.close_workspace(workspace_id),
+                ContextMenuAction::ToggleGroup => {
+                    self.toggle_workspace_context_group(workspace_id);
+                }
                 _ => self.show_notice(
                     "Unavailable",
-                    "Worktree groups aren't available in hc-tui yet",
+                    "Worktree actions aren't available in hc-tui yet",
                 ),
             },
             ContextMenuTarget::Tab {
@@ -361,6 +329,9 @@ impl App {
                     self.submit_action(Action::Machine(crate::operations::MachineOp::Connect {
                         machine: machine.clone(),
                     }));
+                }
+                (Some(machine), ContextMenuAction::MachineLogIn) => {
+                    self.log_in_or_connect(machine.clone());
                 }
                 (Some(machine), ContextMenuAction::MachineRename) => {
                     self.machine_rename(machine.clone());

@@ -165,7 +165,14 @@ async fn branch_for(answer: Result<Value, Value>) -> Option<String> {
 async fn a_local_repo_shows_its_branch_without_repository_facts() {
     let (mut app, rpc_rx) = waiting_app();
     let (requests, mut recorded) = mpsc::channel(64);
-    let answers: Answers = Arc::new(|_| ran(0, false, "/home/user/proj\nfeature-a\n", ""));
+    let answers: Answers = Arc::new(|_| {
+        ran(
+            0,
+            false,
+            "/home/user/proj\n/home/user/proj/.git\nfeature-a\n",
+            "",
+        )
+    });
     let serve = serve(rpc_rx, requests, METHODS, answers);
     publish(&mut app, vec![term("t1")], &[]);
     assert_eq!(local_branch(&app), None, "blank until git answers");
@@ -178,7 +185,8 @@ async fn a_local_repo_shows_its_branch_without_repository_facts() {
         execs(&mut recorded),
         vec![json!({
             "argv": ["git", "-C", "/home/user/proj", "rev-parse",
-                     "--show-toplevel", "--abbrev-ref", "HEAD"],
+                     "--path-format=absolute", "--show-toplevel",
+                     "--git-common-dir", "--abbrev-ref", "HEAD"],
             "on": null,
             "timeout": 5.0,
         })]
@@ -188,9 +196,14 @@ async fn a_local_repo_shows_its_branch_without_repository_facts() {
 
 #[tokio::test]
 async fn detached_head_non_repos_and_failures_stay_blank() {
-    let detached = ran(0, false, "/home/user/proj\nHEAD\n", "");
+    let detached = ran(
+        0,
+        false,
+        "/home/user/proj\n/home/user/proj/.git\nHEAD\n",
+        "",
+    );
     let not_repo = ran(128, false, "", "fatal: not a git repository\n");
-    let timed_out = ran(0, true, "/home/user/proj\nmain\n", "");
+    let timed_out = ran(0, true, "/home/user/proj\n/home/user/proj/.git\nmain\n", "");
     let unborn = ran(128, false, "/home/user/proj\nHEAD\n", "fatal: ambiguous\n");
     for (what, answer) in [
         ("detached", detached),
@@ -225,7 +238,14 @@ async fn a_core_without_exec_gets_no_request_and_stays_blank() {
 async fn repository_facts_keep_the_probe_off() {
     let (mut app, rpc_rx) = waiting_app();
     let (requests, mut recorded) = mpsc::channel(64);
-    let answers: Answers = Arc::new(|_| ran(0, false, "/home/user/proj\nprobed\n", ""));
+    let answers: Answers = Arc::new(|_| {
+        ran(
+            0,
+            false,
+            "/home/user/proj\n/home/user/proj/.git\nprobed\n",
+            "",
+        )
+    });
     let serve = serve(rpc_rx, requests, METHODS, answers);
     // A core that advertises the feature: nothing is asked at all.
     publish(
@@ -268,7 +288,12 @@ async fn refused_machine_is_not_asked_again(kind: &str, refusal: Result<Value, V
         if req["params"]["on"] == "host-a" {
             refusal.clone()
         } else {
-            ran(0, false, "/home/user/proj\nmain\n", "")
+            ran(
+                0,
+                false,
+                "/home/user/proj\n/home/user/proj/.git\nmain\n",
+                "",
+            )
         }
     });
     let serve = serve(rpc_rx, requests, METHODS, answers);
@@ -306,7 +331,14 @@ async fn refused_machine_is_not_asked_again(kind: &str, refusal: Result<Value, V
 async fn the_probe_reasks_on_a_turn_end_or_the_fallback_only() {
     let (mut app, rpc_rx) = waiting_app();
     let (requests, mut recorded) = mpsc::channel(64);
-    let answers: Answers = Arc::new(|_| ran(0, false, "/home/user/proj\nmain\n", ""));
+    let answers: Answers = Arc::new(|_| {
+        ran(
+            0,
+            false,
+            "/home/user/proj\n/home/user/proj/.git\nmain\n",
+            "",
+        )
+    });
     let serve = serve(rpc_rx, requests, METHODS, answers);
     publish(&mut app, vec![term("t1")], &[]);
     next_reply(&mut app).await;
@@ -332,7 +364,7 @@ async fn the_probe_reasks_on_a_turn_end_or_the_fallback_only() {
 }
 
 /// The local workspace row's context menu labels, as a right-click opens it.
-fn workspace_menu(app: &mut App) -> Vec<&'static str> {
+pub(super) fn workspace_menu(app: &mut App) -> Vec<&'static str> {
     draw_to(app, 120, 40);
     let hit = app
         .hit_map
@@ -350,7 +382,14 @@ fn workspace_menu(app: &mut App) -> Vec<&'static str> {
 async fn only_the_cores_branch_offers_the_worktree_items() {
     let (mut app, rpc_rx) = waiting_app();
     let (requests, _recorded) = mpsc::channel(64);
-    let answers: Answers = Arc::new(|_| ran(0, false, "/home/user/proj\nmain\n", ""));
+    let answers: Answers = Arc::new(|_| {
+        ran(
+            0,
+            false,
+            "/home/user/proj\n/home/user/proj/.git\nmain\n",
+            "",
+        )
+    });
     let serve = serve(rpc_rx, requests, METHODS, answers);
     // Official `hc`: the probe's branch shows, the menu stays as before.
     publish(&mut app, vec![term("t1")], &[]);

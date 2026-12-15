@@ -153,17 +153,23 @@ core that does not (official `hc`), hc-tui asks Git itself, the way the Herdr
 app does, so the same session shows the same branch on every client:
 
 - **The folder:** the terminal's `foreground.cwd`, else its `cwd`.
-- **The command:** `git -C <folder> rev-parse --show-toplevel --abbrev-ref HEAD`,
+- **The command:** `git -C <folder> rev-parse --path-format=absolute --show-toplevel --git-common-dir --abbrev-ref HEAD`,
   read-only, and nothing else: the probe sends no other command. It runs through the core's `machine.exec`; the
   `on` field routes it to the terminal's machine (unset for the connected
   core's own, so with `--remote` it runs on the SSH/core host, never on the
   client). One exec per machine and folder covers every terminal there.
-- **The branch:** the second line of the answer. A detached `HEAD`, a folder
-  that is not a repo, a repo without commits, a timeout, a dropped connection,
-  a machine that is unknown, down or needs an update, Git that fails to
-  start, and an exec that is denied or not offered all leave it blank,
-  exactly like an absent fact. There is no notice, no visible retry, and the
-  output is never logged or shown.
+  `--path-format=absolute` requires Git 2.31+; older hosts fail with an
+  unknown-option error and leave both branch and worktree grouping blank.
+- **The branch and worktree identity:** the third line is the branch (`HEAD`
+  when detached, leaving the branch blank), and the first two lines (`top` and
+  `common_dir`) derive whether the checkout is a linked worktree
+  (`common_dir != <top>/.git`) and group linked worktrees under their main
+  checkout in the spaces sidebar (matching the Herdr app's `[machine, common_dir]`
+  rule). A folder that is not a repo, a repo without commits, a timeout, a
+  dropped connection, a machine that is unknown, down or needs an update, Git
+  that fails to start, and an exec that is denied or not offered all leave
+  both blank, exactly like an absent fact. There is no notice, no visible
+  retry, and the output is never logged or shown.
 - **The home folder:** without `--remote`, the core runs on this computer,
   so a terminal on the core's own machine whose folder is this client's
   `$HOME` shows no branch and is never asked, like the Herdr app
@@ -200,8 +206,13 @@ app does, so the same session shows the same branch on every client:
   ~5 s bound never delays another machine's branch. The worker connects only when there is
   a terminal to ask about.
 
-hc-tui shows only the branch from the answer. The folder label, checkout
-grouping and ahead/behind counts still come from core facts only.
+hc-tui derives branch and linked-worktree grouping from the answer (while the
+folder label and ahead/behind counts still come from core facts only). When a
+repository has both a main checkout and at least one linked worktree open on
+the same endpoint (from `repository_facts` on fork `hc` or `branch_probe` on
+official `hc`), linked worktrees nest under the main checkout with `├`/`└`
+tree connectors, `Collapse`/`Expand` toggles, and collapsed parent status
+aggregation, matching `herdr-app`.
 
 ## Attention, seen state and order
 
@@ -293,7 +304,8 @@ Only a remote machine can show either; the local machine never does.
   reconnecting, attention or disabled), `<glyph> <label> · <state word>` is
   drawn flush against the top right of the pane area on the surface0
   background, in the machine's state colour. Glyph, word and colour are the
-  sidebar badge's. On mobile it sits on the row under the mobile header (the
+  reference endpoint state's, so a down machine reads `attention` here even
+  when its [sidebar badge](#machine-states) names the state. On mobile it sits on the row under the mobile header (the
   mobile switcher draws it on its third row), and under a config diagnostic
   when one shows; a notice card then sits below it. It is clipped to the pane
   area width, so a narrow terminal truncates the label and word instead of
@@ -312,6 +324,26 @@ Only a remote machine can show either; the local machine never does.
   diagnostic card or notice card still draws over the pane area's top right
   and can clip it.
 
+## Machine states
+
+hc-tui only: a remote machine row's badge and the
+[machines popup](keys.md#machines) say more than the reference endpoint states.
+
+| Remote machine | Sidebar badge | Machines popup |
+|---|---|---|
+| Connected | `●` | `● online` |
+| Connecting | `◐ connecting` | `◐ connecting` |
+| Needs a login | `! needs login` | `! needs login` |
+| Unreachable or any other down state | `· unreachable`, in grey | `· unreachable`, in grey |
+
+A label is clipped to make room for the state. A sidebar too narrow for the
+state's words shows `! error` instead.
+
+An unreachable machine may only be waiting for you, for example in
+[Tailscale SSH check mode](keys.md#machines). `Enter` on it in the machines
+popup, or **Log in** in the [machine menu](#machine-menu), runs the login.
+**Connect** in that menu only dials.
+
 ## Machine menu
 
 A right-click on a machine row opens the hc-tui machine menu (the reference
@@ -324,6 +356,14 @@ the spawned folder's name. A connected machine does not offer **Connect**,
 which would do nothing; a disconnected machine keeps it and cannot create a
 workspace. `Rename machine` and `Remove machine` stay on every remote row,
 and `Local` keeps `Add machine`.
+
+hc-tui only: a remote machine that is not online also offers **Log in**,
+unless it was added with `--via` (**Connect** covers those) or hc-tui's own
+link to the core is down. It does what `Enter` does on that machine in the
+[machines popup](keys.md#machines), without opening the popup: it runs the
+login in a popup terminal, and `hc machine login` connects the machine. A
+successful login closes the terminal and puts you back where you were; a failed
+one stays open until you press `Enter`.
 
 The `new workspace` action (binding and the `+ new` footer row, and the
 mobile switcher's new-workspace row) creates on the active machine. When the

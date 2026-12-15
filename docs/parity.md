@@ -88,9 +88,9 @@ difference.
 | Manual, reported and OSC titles | All are available: `herdr.title`, status `title`, terminal `title`. Keep separate source fields. The optional core terminal `name` supplies the source name field. Title loss or swapping is a bug. |
 | Shared completion acknowledgement | C3 still supplies no shared acknowledgement or output-consumption fence. Local acknowledgement resets/baselines on activity `(core_id, epoch, scope)` changes; `revision` alone does not reset it or advance recency. It is not synchronized or persisted across clients. |
 | Global state-change ordinal | Optional C3 `activity.records[""].state_ordinal` and `completion_ordinal` are retained with `core_id`, `epoch`, `scope`, `revision` and named records. The maximum present clock orders comparable members of each incoming batch only; display receipts are allocated before watcher coalescing. Changed/new agents allocate from max current cache, unchanged retain, absent prune; foreign counters are never compared. Delayed A10 after A20/B displays A10 > B > A20. No timestamp/turn inference or permanent domain queues. See [chronology](#completion-identity-and-chronology). |
-| Workspace branch | C3 `repository.branch`, displayed only for `state == "ready"`. Pending/stale/unavailable and future states retain their full facts but hide Git presentation; absence means unsupported. Validated against the pinned `.8` fixtures. On a core that does not advertise `repository_facts` (official `hc`), the branch comes from hc-tui's own probe instead, which copies the Herdr app's command and cadence: `git -C <folder> rev-parse --show-toplevel --abbrev-ref HEAD` through `machine.exec` on the terminal's machine, blank when detached or on any failure (see [sidebar](sidebar.md#workspace-branch-without-repository-facts)). The probe never runs where the core's facts apply. |
+| Workspace branch | C3 `repository.branch`, displayed only for `state == "ready"`. Pending/stale/unavailable and future states retain their full facts but hide Git presentation; absence means unsupported. Validated against the pinned `.8` fixtures. On a core that does not advertise `repository_facts` (official `hc`), the branch comes from hc-tui's own probe instead, which copies the Herdr app's command and cadence: `git -C <folder> rev-parse --path-format=absolute --show-toplevel --git-common-dir --abbrev-ref HEAD` through `machine.exec` on the terminal's machine, blank when detached or on any failure (see [sidebar](sidebar.md#workspace-branch-without-repository-facts)). The probe never runs where the core's facts apply. |
 | Git ahead/behind counts | Nullable C3 `repository.ahead_behind`, with checked u64-to-usize conversion. Unknown stays absent, distinct from observed `(0,0)`. Promisor configuration, including false/empty values, deliberately suppresses counts. Source policy differences are recorded separately, never passes. Validated against the pinned `.8` fixtures. |
-| Worktree identity and label | Logical C3 identity groups by `(repository.core_id, checkout.repository_key)` and distinguishes `checkout_key`; all keys/paths stay opaque. Ready facts retain names, root, linked and bare flags in neutral checkout metadata. Ordinary linked Git checkouts remain independent workspace/branch rows, matching herdr. Herdr visual groups require explicit `worktree_space` membership, which C3 does not supply; `pending-feature` (M4): managed groups require explicit shared `hc-tui` document membership tied to origin, repository, checkout and parent/child role; tree glyphs, collapse, aggregated attention and branch labels follow that membership. Git linkage alone never creates it. |
+| Worktree identity and label | Logical C3 identity groups by `(repository.core_id, checkout.repository_key)` and distinguishes `checkout_key`; all keys/paths stay opaque. Ready facts retain names, root, linked and bare flags in neutral checkout metadata. Following the official Herdr app (`herdr-app`, `defaults/mods/sheet-side/spaces.js`), linked Git worktree nesting is derived dynamically from checkout facts (`repository_facts` on fork `hc` for non-bare checkouts, or `git rev-parse --path-format=absolute --show-toplevel --git-common-dir` via `branch_probe` on official `hc`, keyed per endpoint/machine and `common_dir`), without a custom `hc-tui` document membership schema. Tree glyphs, `Collapse`/`Expand` toggles, aggregated status, and branch-derived child labels apply whenever a repository has both a main checkout and at least one linked worktree open; standalone linked worktrees stay flat. Worktree creation/open/removal remain deferred to follow-up PRs. |
 | Repository-root fallback label | C3 `checkout.repo_root` and `repository.auto_label` replace launch-cwd inference; explicit herdr-app/space/tab membership retains precedence. A plain-directory observation is distinct from an unsupported absent repository object. Validated against the pinned `.8` fixtures. |
 | Workspace/agent tokens | No documented mapping for the source configurable token/context-usage values. Leave token collections empty. Unknown protocol extensions are retained without guessing their meaning. |
 | Agent state labels | No documented equivalent for the source server's state-label collection. Leave it empty; core parent addresses or record sources are not state labels. |
@@ -120,7 +120,7 @@ terminal reports keep their own status while endpoint freshness changes.
 | Local watcher stopped | Disabled |
 | Remote machine `connected`, transport metadata fresh | Online |
 | Remote machine `connecting`, transport metadata fresh | Connecting |
-| Other remote machine state, or an unlisted remote prefix | Attention |
+| Other remote machine state, or an unlisted remote prefix | Attention (its badge differs, see [known differences](#known-differences)) |
 | Subscription lost | Reconnecting for retained remote snapshots |
 | Only RPC lost | Attention for retained remote snapshots; terminal reports continue |
 
@@ -625,13 +625,35 @@ Everything else on the compared surfaces still diffs normally.
   shows nothing. It is transient — measured clearing in under one second
   after restart in the `.9` native runs — and the chronology checkpoint now
   waits it out and records the delay.
+- **Machine state words (hc-tui only).** The reference badges every
+  Attention machine the same way. hc-tui names the machine's own state:
+
+  | Core `machine.list` state | Sidebar word | Colour |
+  |---|---|---|
+  | `connected` | `●` | green |
+  | `connecting` | `◐ connecting` | yellow |
+  | `needs_login` | `! needs login` | red |
+  | `unreachable` | `· unreachable` | grey (`overlay0`) |
+  | a state this client does not know | `· <state>`, `_` shown as a space | grey (`overlay0`) |
+  | none: unlisted prefix, or `machine.list` is stale | `! error` | red |
+
+  A sidebar too narrow for a state's words shows `! error` in red.
+  Only the sidebar's machine row changes. The collapsed sidebar glyph, the
+  active-machine banner, the placeholder and the mobile switcher still show
+  these as Attention.
+- **Machines popup (hc-tui only).** `prefix+m` lists the machines and runs
+  `hc machine login` for the one picked when it is not online (`--via`
+  machines are only connected); the reference has no such surface. See
+  [keys](keys.md#machines).
 - **Machine context menu and dialogs.** The reference TUI has no machine
   management surface: a right-click on a machine row falls through its
   dispatch and shows nothing. hc-tui opens a machine menu — the Local row
   offers `New workspace` and `Add machine`; a connected remote row offers
   `New workspace`, `Rename machine` and `Remove machine`; a disconnected one
   offers `Connect` in place of `New workspace`, since Connect does nothing on
-  a machine that is already connected. `New workspace` creates on that
+  a machine that is already connected, plus `Log in` (not on a `--via`
+  machine), which acts like `Enter` on it in the machines popup without
+  opening the popup. `New workspace` creates on that
   machine (home or default cwd, like the `new workspace` action) so a
   workspace can be made on any connected machine, including an empty one.
   Add/Rename use the shared rename-dialog surface, Remove the shared confirm
@@ -664,12 +686,13 @@ Everything else on the compared surfaces still diffs normally.
   `created_ms` before acting, like the reference's rename/close flow.
   Exercised on the fake core only — no parity checkpoint compares these
   rows and no real agent is ever sent to, interrupted or killed in tests.
-- **Worktree context-menu items.** Managed worktree groups stay
-  `pending-feature`: hc-tui workspace facts carry no checkout membership, so
-  `is_git`/`is_linked_worktree`/`has_worktree_children` are always false and
-  the workspace menu matches the reference's non-Git two-item form. Should a
-  Git workspace ever be presented, the worktree items answer `Unavailable`
-  rather than mutating anything.
+- **Worktree context-menu items.** Grouped main-checkout workspaces offer
+  `Collapse`/`Expand` (`ToggleGroup`) to fold or reveal their linked worktree
+  children on both fork and official `hc`. Worktree mutation items
+  (`New worktree`, `Open worktree...`, `Delete worktree checkout...`) remain
+  deferred to follow-up PRs: they appear only on core-reported Git checkouts
+  and report `Unavailable` rather than mutating anything, while probed
+  official-`hc` workspaces omit those deferred stubs.
 - **Workspace rename persistence.** The reference stores workspace labels in
   its own client state; hc-tui persists the rename as an `adoptions` entry in
   the owned `hc-tui` document (`machine`, `space`, `name`, `custom_label`),

@@ -205,7 +205,11 @@ impl App {
             // ephemeral popup dies to make room.
             self.dismiss_popup();
         }
-        let geometry = resolve_popup_geometry(command.width, command.height, self.frame_area());
+        let geometry = resolve_popup_geometry(
+            command.width,
+            command.height,
+            self.popup_geometry_area(false),
+        );
         let mut params = hc_proto::terminal::RunParams {
             line: Some(command.command.clone()),
             rm: true,
@@ -281,7 +285,7 @@ impl App {
             return;
         }
         let mut pane = self.new_pane();
-        let area = self.frame_area();
+        let area = self.popup_geometry_area(false);
         if let Some(geometry) = resolve_popup_geometry(pending.width, pending.height, area) {
             popup_fit(&mut pane, geometry);
         }
@@ -290,12 +294,18 @@ impl App {
             role: Role::Active,
         }));
         pane.on_view(&self.view);
+        // A machine login is not about the tab under it, so no tab switch
+        // ends it. Asked before the login learns its terminal.
+        let owner_tab = (!self.shows_machine_login())
+            .then(|| self.projection.snapshot.focused_tab_id.clone())
+            .flatten();
+        self.machine_login_started(&terminal);
         self.popup = Some(PopupState {
             pane,
             terminal,
             width: pending.width,
             height: pending.height,
-            owner_tab: self.projection.snapshot.focused_tab_id.clone(),
+            owner_tab,
             persistent: false,
             key: None,
             created_ms,
@@ -327,8 +337,10 @@ impl App {
         Rect::new(0, 0, self.area.0, self.area.1)
     }
 
+    /// A persistent float resolves against the whole window, and so does
+    /// a machine login terminal, so a login URL fits on one line.
     fn popup_geometry_area(&self, persistent: bool) -> Rect {
-        if persistent {
+        if persistent || self.shows_machine_login() {
             self.float_area()
         } else {
             self.frame_area()
@@ -344,6 +356,7 @@ impl App {
         self.popup_gesture = None;
         if let Some(mut popup) = self.popup.take() {
             popup.pane.want(None);
+            self.machine_login_closed(&popup.terminal);
             if self.finish_worker_popup_close(&popup) {
                 return;
             }
@@ -448,6 +461,9 @@ impl App {
             self.clear_popup_selection();
         }
         if let Some(popup) = self.popup.as_mut() {
+            if let Some(vt) = popup.pane.vt() {
+                vt.scroll_to_bottom();
+            }
             popup.pane.input_encoded(bytes);
             return true;
         }
@@ -473,14 +489,10 @@ impl App {
     /// the current bindings; clears popup selection only when the shown
     /// popup's terminal size changes.
     pub(super) fn sync_popup_geometry(&mut self) {
-        let frame_area = self.frame_area();
         let float_area = self.float_area();
+        let persistent = self.popup.as_ref().is_some_and(|popup| popup.persistent);
+        let area = self.popup_geometry_area(persistent);
         if let Some(popup) = self.popup.as_mut() {
-            let area = if popup.persistent {
-                float_area
-            } else {
-                frame_area
-            };
             let (width, height) = popup_dimensions(&self.live, popup);
             popup.width = width;
             popup.height = height;

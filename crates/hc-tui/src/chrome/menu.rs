@@ -35,6 +35,7 @@ pub(crate) enum ContextMenuAction {
     ClosePane,
     MachineAdd,
     MachineConnect,
+    MachineLogIn,
     MachineRename,
     MachineRemove,
     MachineNewWorkspace,
@@ -73,9 +74,13 @@ pub(crate) enum ContextMenuTarget {
     /// `None` is the Local row; `Some(name)` a `machine.list` entry.
     /// `connected` decides whether the row offers New workspace and hides
     /// the Connect item, which does nothing on a connected machine.
+    /// `can_log_in` is true where an interactive login applies: a remote
+    /// machine that is down and was not added with `--via`, while hc-tui's
+    /// own link to the core is up.
     Machine {
         name: Option<String>,
         connected: bool,
+        can_log_in: bool,
     },
     /// hc-tui extension: the agent row menu (parity.md).
     Agent {
@@ -105,9 +110,24 @@ impl ContextMenu {
 
         let item = |label, action| ContextMenuItem { label, action };
         match &self.target {
-            ContextMenuTarget::Workspace { is_git: false, .. } => {
-                vec![item("Rename", Action::Rename), item("Close", Action::Close)]
-            }
+            ContextMenuTarget::Workspace {
+                is_git: false,
+                has_worktree_children: false,
+                ..
+            } => vec![item("Rename", Action::Rename), item("Close", Action::Close)],
+            ContextMenuTarget::Workspace {
+                is_git: false,
+                has_worktree_children: true,
+                collapsed,
+                ..
+            } => vec![
+                item("Rename", Action::Rename),
+                item("Close", Action::Close),
+                item(
+                    if *collapsed { "Expand" } else { "Collapse" },
+                    Action::ToggleGroup,
+                ),
+            ],
             ContextMenuTarget::Workspace {
                 is_linked_worktree: false,
                 has_worktree_children: false,
@@ -190,6 +210,7 @@ impl ContextMenu {
             ContextMenuTarget::Machine {
                 name: Some(_),
                 connected: true,
+                ..
             } => vec![
                 item("New workspace", Action::MachineNewWorkspace),
                 item("Rename machine", Action::MachineRename),
@@ -198,11 +219,18 @@ impl ContextMenu {
             ContextMenuTarget::Machine {
                 name: Some(_),
                 connected: false,
-            } => vec![
-                item("Connect", Action::MachineConnect),
-                item("Rename machine", Action::MachineRename),
-                item("Remove machine", Action::MachineRemove),
-            ],
+                can_log_in,
+            } => {
+                let mut items = vec![item("Connect", Action::MachineConnect)];
+                if *can_log_in {
+                    items.push(item("Log in", Action::MachineLogIn));
+                }
+                items.extend([
+                    item("Rename machine", Action::MachineRename),
+                    item("Remove machine", Action::MachineRemove),
+                ]);
+                items
+            }
             // hc-tui extension: the reference TUI has no agent menu.
             ContextMenuTarget::Agent { pin_state, .. } => {
                 let mut items = vec![
