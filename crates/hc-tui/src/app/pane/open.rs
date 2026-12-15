@@ -81,6 +81,7 @@ impl Pane {
             // allocation changed while opening, that does not update the
             // size registered by this attach's original request.
             sent_size: (requested_grid != self.allocated).then_some(requested_grid),
+            resize_notice_after: None,
             desired_size: None,
             desired_focus: if silent {
                 None

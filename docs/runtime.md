@@ -140,6 +140,9 @@ active phone viewer. When that viewer detaches, the remaining desktop viewers
 restore their size automatically. Real tab entry, focus or allocation changes
 can take sizing back. If allocation changes during attach, the requested size
 is synchronized before focus even when another viewer already has that grid.
+After a local resize request, the size ownership warning waits briefly for the
+core grid to catch up. If the sizes still disagree, the notice offers to take
+control.
 
 The default layout controls follow herdr: Ctrl+B then `c` creates a tab,
 `v` splits right, `-` splits down, `h/j/k/l` focuses a neighbour, and

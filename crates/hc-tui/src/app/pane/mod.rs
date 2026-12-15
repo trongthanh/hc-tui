@@ -102,6 +102,8 @@ struct Live {
     repaint: Option<repaint::Repaint>,
     /// The size we last successfully asked the core for.
     sent_size: Option<(u16, u16)>,
+    /// Suppress ownership warnings briefly after a local resize request.
+    resize_notice_after: Option<Instant>,
     /// Latest allocated size awaiting a send (coalesced on Full).
     desired_size: Option<(u16, u16)>,
     /// Focus awaiting a send (coalesced on Full).

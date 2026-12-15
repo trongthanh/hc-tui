@@ -250,8 +250,7 @@ impl Pane {
     }
 
     /// The next instant the pane needs the loop awake: a Down retry,
-    /// a live wire's armed paint fallback deadline, or a held
-    /// synchronized frame's bounded release.
+    /// a live wire's paint deadline, or a local resize's notice grace.
     pub fn next_wake(&self) -> Option<Instant> {
         match &self.state {
             State::Down { retry_at, .. } => Some(*retry_at),
@@ -259,6 +258,7 @@ impl Pane {
                 live.paint_gate.wake(),
                 live.repaint.as_ref().map(repaint::Repaint::deadline),
                 self.sync_output.wake(),
+                live.resize_notice_after,
             ]
             .into_iter()
             .flatten()
@@ -269,8 +269,7 @@ impl Pane {
 
     /// Fires a due retry: a fresh attach for the same spec — `resumed`,
     /// since nothing about the user's ownership changed. On a live
-    /// wire, due paint fallback deadlines release instead. `true` when
-    /// a `Down` pane moved to `Opening` or a paint fallback released.
+    /// wire, due paint or resize-notice deadlines may change the display.
     pub fn fire_retry(&mut self, now: Instant) -> bool {
         if let State::Down {
             spec,
@@ -285,7 +284,7 @@ impl Pane {
             return true;
         }
         let released = self.fire_paint_fallback(now);
-        released | self.fire_sync_output(now)
+        released | self.fire_sync_output(now) | self.settle_resize_notice(now)
     }
 
     /// The retained screen, if any — the draw layer clips/pads it.
