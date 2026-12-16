@@ -114,6 +114,11 @@ impl App {
             .chain(self.copy_feedback_deadline)
             .chain(self.waiting_due)
             .chain(self.branch.due)
+            .chain(
+                self.worktree_remove_wait
+                    .as_ref()
+                    .and_then(|wait| wait.deadline),
+            )
             .chain(self.image_read.as_ref().map(|read| read.deadline))
             .chain(self.install_tick_deadline())
             .min()
@@ -188,6 +193,7 @@ impl App {
         if deadline_due {
             self.tick_waiting(now);
             self.tick_branch(now);
+            self.tick_worktree_remove(now);
         }
         if kind.drains() {
             self.drain_bells();

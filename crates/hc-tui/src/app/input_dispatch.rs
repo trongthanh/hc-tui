@@ -19,6 +19,10 @@ impl App {
         match ev {
             UiEvent::Resize { cols, rows } => {
                 self.area = (cols, rows);
+                // Last frame's overlay hit rectangles no longer match
+                // the screen: the next draw rebuilds them, and a stale
+                // "confirmation visible" never confirms a deletion.
+                self.worktree_hits = Default::default();
                 self.popup_resize();
                 if let Some(geometry) = crate::mouse_geometry::HostGeometry::current() {
                     let pitch = (
@@ -56,6 +60,8 @@ impl App {
                     let lossy = String::from_utf8_lossy(&text);
                     if self.insert_copy_search_text(&lossy) || self.insert_dialog_text(&lossy) {
                         // The copy search prompt or dialog consumed it.
+                    } else if self.insert_worktree_text(&lossy) {
+                        // The worktree overlay's focused editor consumed it.
                     } else if self.help {
                         if self.help_state.search_focused && self.help_state.query.insert(&lossy) {
                             self.help_state.scroll = 0;
@@ -84,6 +90,8 @@ impl App {
                 // IME/commit text: bytes only, never a UI binding.
                 if self.insert_copy_search_text(&text) || self.insert_dialog_text(&text) {
                     // The copy search prompt or dialog consumed it.
+                } else if self.insert_worktree_text(&text) {
+                    // The worktree overlay's focused editor consumed it.
                 } else if self.help {
                     if self.help_state.search_focused && self.help_state.query.insert(&text) {
                         self.help_state.scroll = 0;
@@ -139,6 +147,7 @@ impl App {
             || self.mode != Mode::Normal
             || self.help
             || self.dialog.is_some()
+            || self.worktree.is_some()
             || self.navigator.is_some()
             || self.overlay_eats_text()
             || (self.popup.is_none() && self.peek.is_some())

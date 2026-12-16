@@ -198,6 +198,7 @@ pub fn draw(app: &mut App, frame: &mut ratatui::Frame, now: Instant) {
     };
     let hide_cursor = app.help
         || app.dialog.is_some()
+        || app.worktree.is_some()
         || app.menu.is_some()
         || app.global_menu.is_some()
         || app.machines.is_some()

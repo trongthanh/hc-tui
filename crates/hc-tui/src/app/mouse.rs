@@ -125,6 +125,11 @@ impl App {
             self.dialog_mouse(mouse);
             return;
         }
+        if self.worktree.is_some() {
+            self.worktree_mouse(mouse);
+            self.sched.mark_dirty(Instant::now());
+            return;
+        }
         // The global command menu and the context menu overlay everything
         // but a dialog; each owns move highlight and press activation until
         // it closes.

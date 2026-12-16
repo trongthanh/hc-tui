@@ -175,7 +175,6 @@ Unofficial. Not affiliated with or endorsed by the Herdr project.
 
 ## Out of scope for v1
 - herdr mods and plugins, and the file panel.
-- Creating/removing worktrees; read-only repository/worktree facts are required for parity.
 - Writing the herdr-app document.
 - Inline images (kitty graphics), which come later.
 - Windows.

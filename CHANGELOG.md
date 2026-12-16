@@ -12,9 +12,15 @@ All notable changes to hc-tui are documented here. The format follows
 
 - Opt-in `[terminal] kitty_graphics = true` renders in-band Kitty RGB, RGBA, and PNG images in regular panes, including fullscreen applications. Images survive pane focus changes without requiring the application to resend them.
 
+## 0.1.37 — 2026-12-16
+
+### Added
+
+- Worktree actions (issue #129): `new_worktree` (default `Ctrl+B G`) opens the reference's create overlay — a generated branch name, a live `<worktrees.directory>/<repo>/<branch-slug>` checkout preview, `git worktree add` of an existing branch or a new one from `HEAD`, then a new workspace on the checkout. `open_worktree` lists the repo's checkouts (`git worktree list --porcelain`, `/` to filter) and focuses the workspace already on a checkout or opens a new one. `remove_worktree` opens the reference's confirmation on a linked worktree with herdr-app's safety checks — upfront dirty/unpushed-submodule warnings, a locked worktree refuses, the space's terminals close and exit before `git worktree remove`, and the branch stays. All three run git through `machine.exec` on the workspace's machine, work on official `hc` from the branch probe's checkout facts, and report `Unavailable` when the core does not offer or denies exec. The context-menu rows `New worktree` / `Open worktree...` / `Delete worktree checkout...` dispatch the same actions (#137).
+
 ### Fixed
 
-- The terminal size ownership warning no longer flashes during split drags, including on remote panes. It waits until core has reported every size hc-tui requested.
+- The terminal size ownership warning no longer flashes during split drags, including on remote panes. It waits until core has reported every size hc-tui requested (#148).
 
 ## 0.1.36 — 2026-12-15
 

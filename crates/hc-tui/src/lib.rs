@@ -49,6 +49,8 @@ pub mod update_state;
 pub(crate) mod waiting;
 mod word_select;
 pub(crate) mod workspace_branch;
+pub mod worktree;
+pub(crate) mod worktree_submodules;
 
 mod mouse_geometry;
 

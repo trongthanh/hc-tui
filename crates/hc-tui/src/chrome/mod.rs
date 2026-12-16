@@ -89,6 +89,11 @@ pub(crate) mod update_status;
 mod version_badge;
 pub(crate) mod wide;
 pub mod workspace;
+pub(crate) mod worktree;
+pub(crate) mod worktree_render;
+pub(crate) mod worktree_render_remove;
+#[cfg(test)]
+mod worktree_render_tests;
 
 use std::path::PathBuf;
 
@@ -152,6 +157,9 @@ pub struct ClientShellConfig {
     pub prompt_new_tab_name: bool,
     pub prompt_new_workspace_name: bool,
     pub confirm_close: bool,
+    /// `[worktrees] directory` — the root the new-worktree overlay
+    /// creates `<repo>/<branch-slug>` checkouts under (issue #129).
+    pub worktree_directory: String,
     /// The `[ui.toast]` projection the notification policy consumes.
     pub toast_delivery: ToastDelivery,
     pub toast_delay_seconds: u64,
@@ -266,6 +274,7 @@ impl ClientShellConfig {
             prompt_new_tab_name: ui.prompt_new_tab_name,
             prompt_new_workspace_name: ui.prompt_new_workspace_name,
             confirm_close: ui.confirm_close,
+            worktree_directory: config.worktrees.directory.clone(),
             toast_delivery: ui.toast.delivery,
             toast_delay_seconds: ui.toast.delay_seconds,
             toast_position: ui.toast.herdr.position,
