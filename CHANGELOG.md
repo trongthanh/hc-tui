@@ -14,8 +14,14 @@ All notable changes to hc-tui are documented here. The format follows
 
 ### Fixed
 
-- Split-border drags recover from stale panes in the saved layout once core confirms their terminals are gone. A live split added by another client is preserved (#128).
-- Avoid flashing the terminal size ownership warning during split drags while core processes local resize requests.
+- The terminal size ownership warning no longer flashes during split drags, including on remote panes. It waits until core has reported every size hc-tui requested.
+
+## 0.1.36 — 2026-12-15
+
+### Fixed
+
+- Refuse to start `hc-tui` inside a terminal of the core it would connect to. The inner client rendered the pane it ran in and fought the outer client for its size, and the chain never ended. `--remote`, another `--session` and `HC_TUI_ALLOW_NESTED=1` still start (#140).
+- Split-border drags recover from stale panes in the saved layout once core confirms their terminals are gone. A live split added by another client is preserved (#128, #138).
 
 ## 0.1.35 — 2026-12-15
 

@@ -111,8 +111,11 @@ impl Pane {
                         Out::Resize(cols, rows) => {
                             live.sent_size = Some((cols, rows));
                             if live.spec.role == Role::Active {
-                                live.resize_notice_after =
-                                    Some(Instant::now() + notices::RESIZE_NOTICE_GRACE);
+                                live.resize_echoes.sent(
+                                    (cols, rows),
+                                    live.core_grid,
+                                    Instant::now(),
+                                );
                             }
                             if !live.paint_gate.await_paint()
                                 && let Some(vt) = &mut self.vt
